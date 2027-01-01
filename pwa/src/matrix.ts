@@ -130,10 +130,10 @@ export class ChromaticMatrix {
     this.canvas.height = Math.round(size * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Proporciones fieles a Flutter (nodos grandes ~78px de diámetro en 340px)
-    this.nodeRadius = size * 0.114;
-    this.hitRadius = this.nodeRadius * 0.98;
-    const pad = this.nodeRadius + size * 0.065;
+    // Proporciones estilizadas y equilibradas (~62px de diámetro con ~53px de espacio entre nodos)
+    this.nodeRadius = size * 0.088;
+    this.hitRadius = this.nodeRadius * 1.08;
+    const pad = size * 0.175;
     const step = (size - pad * 2) / 2;
 
     this.nodes = [];

@@ -134,6 +134,7 @@ class KassimApp {
   private readonly accProfile = qs<HTMLSelectElement>("#acc-profile");
   private readonly accVersion = qs<HTMLInputElement>("#acc-version");
   private readonly accAdvanced = qs<HTMLDetailsElement>("#acc-advanced");
+  private readonly accRotateBtn = qs<HTMLButtonElement>("#acc-rotate-btn");
 
   private readonly rotateDialog = qs<HTMLDialogElement>("#rotate-dialog");
   private readonly rotateTitle = qs<HTMLHeadingElement>("#rotate-title");
@@ -240,6 +241,13 @@ class KassimApp {
     this.accountForm.addEventListener("submit", (ev) => {
       ev.preventDefault();
       this.saveAccountFromForm();
+    });
+    this.accRotateBtn.addEventListener("click", () => {
+      if (!this.editingAccountId) return;
+      const target = this.vault.accounts.find((a) => a.id === this.editingAccountId);
+      if (!target) return;
+      this.accountDialog.close();
+      this.openRotateDialog(target);
     });
 
     // Barra inferior de copia
@@ -675,13 +683,6 @@ class KassimApp {
       const actions = document.createElement("div");
       actions.className = "row-actions";
 
-      const rotateBtn = document.createElement("button");
-      rotateBtn.type = "button";
-      rotateBtn.className = "mini-btn";
-      rotateBtn.title = "Rotar contraseña (v1 → v2)";
-      rotateBtn.textContent = "↻";
-      rotateBtn.addEventListener("click", () => this.openRotateDialog(acc));
-
       const editBtn = document.createElement("button");
       editBtn.type = "button";
       editBtn.className = "mini-btn";
@@ -696,7 +697,7 @@ class KassimApp {
       delBtn.textContent = "×";
       delBtn.addEventListener("click", () => this.deleteAccountWithUndo(acc));
 
-      actions.append(rotateBtn, editBtn, delBtn);
+      actions.append(editBtn, delBtn);
       row.append(mainBtn, actions);
       this.vaultList.appendChild(row);
     }
@@ -819,6 +820,10 @@ class KassimApp {
     this.accProfile.value = acc ? acc.perfil : "safe_16";
     this.accVersion.value = String(acc ? acc.version : 1);
     this.accAdvanced.open = Boolean(acc && (acc.perfil !== "safe_16" || acc.version > 1));
+    this.accRotateBtn.hidden = !acc;
+    if (acc) {
+      this.accRotateBtn.textContent = `Rotar contraseña (v${acc.version} → v${acc.version + 1})`;
+    }
     this.accountDialog.showModal();
     this.accService.focus();
   }

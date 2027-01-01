@@ -643,6 +643,10 @@ body {
   width: 100%;
 }
 
+.mt-sm {
+  margin-top: 10px;
+}
+
 .toast {
   position: fixed;
   top: 72px;
