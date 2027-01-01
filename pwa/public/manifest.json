@@ -1,0 +1,17 @@
+{
+  "name": "Kassim — Generador Determinístico",
+  "short_name": "Kassim",
+  "description": "Generador de contraseñas determinístico, Zero-Backend y Offline-First basado en patrón cromático y ritmo.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

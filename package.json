@@ -1,0 +1,16 @@
+{
+  "name": "kassim-pwa",
+  "version": "1.0.0",
+  "description": "Kassim-Spec v1.0 — Generador determinístico de contraseñas Zero-Backend y Offline-First",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test:ts": "node --experimental-strip-types tests/verify_vectors.ts",
+    "test:py": "python3 cli/kassim_cli.py --verify spec/test_vectors.json",
+    "test": "npm run test:py && npm run test:ts"
+  }
+}

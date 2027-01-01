@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self';"
+  />
+  <meta name="theme-color" content="#09090B" />
+  <meta
+    name="description"
+    content="Kassim PWA — Generador determinístico de contraseñas Zero-Backend y Offline-First basado en patrón cromático y ritmo."
+  />
+  <title>Kassim — Generador Determinístico Zero-Backend</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="./icon.svg" alt="Kassim" class="brand-icon" width="28" height="28" />
+      <div>
+        <h1>KASSIM</h1>
+        <p class="subtitle">Kassim-Spec v1.0 · Zero-Backend · Offline-First</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="badge-offline" title="CSP connect-src 'none': sin conexiones salientes">
+        CSP: 0 Red
+      </span>
+      <button id="theme-btn" type="button" class="btn btn-secondary">Tema claro</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Panel izquierdo: Generación rápida + Matriz cromática -->
+    <section class="panel generator-panel">
+      <div class="panel-header">
+        <h2>Generador Determinístico</h2>
+        <button id="save-quick-btn" type="button" class="btn btn-secondary btn-sm">
+          Guardar en catálogo
+        </button>
+      </div>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Servicio *</span>
+          <input id="service-input" type="text" placeholder="ej. github, gmail, banca" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Usuario / Email (opcional)</span>
+          <input id="account-input" type="text" placeholder="ej. usuario@ejemplo.com" autocomplete="off" />
+        </label>
+      </div>
+
+      <div class="form-grid form-grid-3">
+        <label class="field">
+          <span>Perfil</span>
+          <select id="profile-select">
+            <option value="safe_16" selected>Reforzada (16)</option>
+            <option value="safe_32">Avanzada (32)</option>
+            <option value="safe_64">Blindada (64)</option>
+            <option value="alnum_12">Alfanumérica (12)</option>
+            <option value="alnum_8">Legacy (8)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Versión</span>
+          <input id="version-input" type="number" min="1" step="1" value="1" />
+        </label>
+        <label class="field">
+          <span>KDF</span>
+          <select id="kdf-select">
+            <option value="v1-pbkdf2-600k" selected>PBKDF2 600k (OWASP)</option>
+            <option value="v1-pbkdf2-100k">PBKDF2 100k (Rápido)</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="toggle-row">
+        <input id="rhythm-toggle" type="checkbox" checked />
+        <span>Incluir factor de ritmo temporal (R &lt; 3s · N 3–6s · L &gt; 6s)</span>
+      </label>
+
+      <div id="matrix-box" class="matrix-box">
+        <canvas id="matrix-canvas" aria-label="Matriz cromática 3 por 3"></canvas>
+      </div>
+      <p id="matrix-status" class="matrix-status">
+        Traza tu patrón (mín. 3 nodos) o usa el teclado 1–9 + Enter
+      </p>
+
+      <div class="kbd-controls">
+        <button id="kbd-submit-btn" type="button" class="btn btn-primary btn-sm">
+          Derivar (Enter)
+        </button>
+        <button id="kbd-clear-btn" type="button" class="btn btn-secondary btn-sm">
+          Limpiar trazo (Esc)
+        </button>
+      </div>
+
+      <div id="result-card" class="result-card" hidden>
+        <div class="result-top">
+          <span id="fingerprint-badge" class="fingerprint" title="Huella visual SHA-256(DK) para verificar patrón y ritmo">
+            FP: ----
+          </span>
+          <div class="result-actions">
+            <button id="toggle-reveal-btn" type="button" class="btn btn-secondary btn-sm">Mostrar</button>
+            <button id="copy-btn" type="button" class="btn btn-primary btn-sm">Copiar</button>
+            <button id="clear-result-btn" type="button" class="btn btn-secondary btn-sm">Purgar</button>
+          </div>
+        </div>
+        <output id="password-display" class="password-output"></output>
+        <p id="clipboard-notice" class="clipboard-notice"></p>
+      </div>
+    </section>
+
+    <!-- Panel derecho: Catálogo local de metadatos públicos -->
+    <aside class="panel vault-panel">
+      <div class="panel-header">
+        <h2>Catálogo Local</h2>
+        <div class="vault-io">
+          <button id="export-btn" type="button" class="btn btn-secondary btn-sm">Exportar JSON</button>
+          <button id="import-btn" type="button" class="btn btn-secondary btn-sm">Importar JSON</button>
+          <input id="import-input" type="file" accept="application/json,.json" hidden />
+        </div>
+      </div>
+
+      <p class="vault-hint">
+        Solo guarda metadatos públicos (servicio, usuario, versión y perfil) en este navegador.
+        Ningún patrón ni contraseña se persiste jamás.
+      </p>
+
+      <input
+        id="search-input"
+        type="search"
+        class="search-input"
+        placeholder="Buscar servicio o categoría..."
+      />
+
+      <div id="vault-list" class="vault-list"></div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <span>Kassim Open-Source (MIT) · Cero servidores · Cero telemetría</span>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

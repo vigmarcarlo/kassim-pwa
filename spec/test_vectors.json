@@ -1,0 +1,145 @@
+{
+  "spec_version": "1.0.0",
+  "vectors": [
+    {
+      "name": "standard_github_safe16_600k",
+      "input": {
+        "pattern": [
+          1,
+          5,
+          9,
+          6
+        ],
+        "rhythm": "N",
+        "service": "github",
+        "account": "vigmar@example.com",
+        "version": 1,
+        "profile": "safe_16",
+        "kdf": "v1-pbkdf2-600k"
+      },
+      "expected": {
+        "node_path": "1:1|5:4|9:9|6:6",
+        "dk_hex": "2df6ef5eab0bcfa950bc25f3b9c9da5be61e6b86a2aed44eba0a2fcda017867a",
+        "fingerprint": "49BE",
+        "password": "82fj!3[Y[Ar(HTgp"
+      }
+    },
+    {
+      "name": "rhythm_fast_same_pattern",
+      "input": {
+        "pattern": [
+          1,
+          5,
+          9,
+          6
+        ],
+        "rhythm": "R",
+        "service": "github",
+        "account": "vigmar@example.com",
+        "version": 1,
+        "profile": "safe_16",
+        "kdf": "v1-pbkdf2-600k"
+      },
+      "expected": {
+        "node_path": "1:1|5:4|9:9|6:6",
+        "dk_hex": "fbb7fa889df6d657bf8548c189eaea376d9b61bc6d4516ed541f8eeb454bd8b3",
+        "fingerprint": "C616",
+        "password": "s^HU[D49azxzDF$U"
+      }
+    },
+    {
+      "name": "rhythm_off_long_term_safe32",
+      "input": {
+        "pattern": [
+          7,
+          4,
+          1,
+          2,
+          3
+        ],
+        "rhythm": "OFF",
+        "service": "protonmail",
+        "account": "user@proton.me",
+        "version": 1,
+        "profile": "safe_32",
+        "kdf": "v1-pbkdf2-100k"
+      },
+      "expected": {
+        "node_path": "7:9|4:8|1:7|2:14|3:21",
+        "dk_hex": "bd452d82f37d75310f9521f89755482a793d98ee49b94179f12f0c771c73081c",
+        "fingerprint": "D718",
+        "password": "!_fgA[ms5Rq89&=qucvp8hUxF#KgLCqK"
+      }
+    },
+    {
+      "name": "blindada_safe64_no_repetition",
+      "input": {
+        "pattern": [
+          9,
+          5,
+          1,
+          5,
+          9
+        ],
+        "rhythm": "L",
+        "service": "root-server",
+        "account": "admin",
+        "version": 3,
+        "profile": "safe_64",
+        "kdf": "v1-pbkdf2-100k"
+      },
+      "expected": {
+        "node_path": "9:81|5:64|1:49|5:64|9:81",
+        "dk_hex": "48b91f5cac73c00b7c3aaa2191b50b6802190146dbfc77a75934b82eb15de4b1",
+        "fingerprint": "EC53",
+        "password": "SE)e#q78xQ8iQd6WmhXrx($UWxHz$wk3wu$QE#AxR}uBZ_^n^j+MhG[@@F9Y5}pY"
+      }
+    },
+    {
+      "name": "legacy_bank_alnum12",
+      "input": {
+        "pattern": [
+          3,
+          6,
+          9,
+          8,
+          7
+        ],
+        "rhythm": "N",
+        "service": "banco-nacional",
+        "account": "",
+        "version": 1,
+        "profile": "alnum_12",
+        "kdf": "v1-pbkdf2-100k"
+      },
+      "expected": {
+        "node_path": "3:9|6:18|9:27|8:24|7:21",
+        "dk_hex": "4d4dfa6e8196ff3404005e2c1be2b9a7f9e198a598a4847b2ed62342b3db2109",
+        "fingerprint": "DDEE",
+        "password": "6zcuPkSyySF2"
+      }
+    },
+    {
+      "name": "legacy_pin_alnum8_rotation_v2",
+      "input": {
+        "pattern": [
+          2,
+          5,
+          8
+        ],
+        "rhythm": "R",
+        "service": "portal-legacy",
+        "account": "cliente01",
+        "version": 2,
+        "profile": "alnum_8",
+        "kdf": "v1-pbkdf2-100k"
+      },
+      "expected": {
+        "node_path": "2:5|5:10|8:15",
+        "dk_hex": "f8c9cabfe5b47b00b4f1b34595ca3bf00cbf2ab3d520d9e044f41561818ffb0f",
+        "fingerprint": "82AE",
+        "password": "EFctF9dc"
+      }
+    }
+  ]
+}
