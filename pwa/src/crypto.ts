@@ -55,6 +55,16 @@ export const KDF_ITERATIONS: Record<KdfId, number> = {
 const VALID_RHYTHMS = new Set<string>(["R", "N", "L", "OFF"]);
 const encoder = new TextEncoder();
 
+function getSubtle(): SubtleCrypto {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) {
+    throw new Error(
+      "Web Crypto requiere HTTPS o http://localhost (no funciona en http://IP ni file://)."
+    );
+  }
+  return subtle;
+}
+
 export function pythagorasValue(firstNode: number, currentNode: number): number {
   const rowOffset = Math.floor((firstNode - 1) / 3) * 3;
   const colOffset = ((firstNode - 1) % 3) * 3;
@@ -141,7 +151,7 @@ class HmacByteStream {
       msg.set(prefix, 0);
       const view = new DataView(msg.buffer);
       view.setUint32(prefix.length, this.counter, false); // big-endian
-      const sig = await globalThis.crypto.subtle.sign("HMAC", this.hmacKey, msg);
+      const sig = await getSubtle().sign("HMAC", this.hmacKey, msg);
       this.buf = new Uint8Array(sig);
       this.pos = 0;
     }
@@ -193,7 +203,7 @@ export async function deriveCredential(input: DeriveInput): Promise<DeriveResult
   const passwordInput = encoder.encode(`kassim:v1:${nodePath}#${rhythm}`);
   const salt = encoder.encode(`kassim:v1:${service}:${account}:${version}:${profile}`);
 
-  const subtle = globalThis.crypto.subtle;
+  const subtle = getSubtle();
   const baseKey = await subtle.importKey("raw", passwordInput, "PBKDF2", false, ["deriveBits"]);
   const dkBits = await subtle.deriveBits(
     { name: "PBKDF2", hash: "SHA-256", salt, iterations },
@@ -273,7 +283,7 @@ export async function createLocalVerifier(
   fullSalt.set(saltPrefix, 0);
   fullSalt.set(saltBytes, saltPrefix.length);
 
-  const subtle = globalThis.crypto.subtle;
+  const subtle = getSubtle();
   const baseKey = await subtle.importKey("raw", passwordInput, "PBKDF2", false, ["deriveBits"]);
   const hashBits = await subtle.deriveBits(
     { name: "PBKDF2", hash: "SHA-256", salt: fullSalt, iterations: KDF_ITERATIONS["v1-pbkdf2-600k"] },

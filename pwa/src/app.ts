@@ -498,6 +498,13 @@ class KassimApp {
       this.regFirstCapture = null;
       this.enterVaultView();
       this.showToast(`Patrón listo (Identicon ◆ ${verifier.identicon}).`);
+    } catch (err) {
+      this.regFirstCapture = null;
+      this.resetMatrixHint();
+      this.showToast(
+        err instanceof Error ? err.message : "Error al crear el verificador local.",
+        true
+      );
     } finally {
       this.isBusy = false;
     }
@@ -527,6 +534,12 @@ class KassimApp {
       }
       this.session.open(pattern, rhythm, this.vault.verifier.identicon);
       this.enterVaultView();
+    } catch (err) {
+      this.resetMatrixHint();
+      this.showToast(
+        err instanceof Error ? err.message : "Error al verificar el patrón.",
+        true
+      );
     } finally {
       this.isBusy = false;
     }
