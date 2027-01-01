@@ -41,12 +41,6 @@ const RESEARCH_RGB: RGB[] = RESEARCH_COLORS.map((hex) => ({
   b: parseInt(hex.slice(5, 7), 16),
 }));
 
-const NUMPAD_KEY_TO_NODE: Record<number, number> = {
-  7: 1, 8: 2, 9: 3,
-  4: 4, 5: 5, 6: 6,
-  1: 7, 2: 8, 3: 9,
-};
-
 interface Point {
   x: number;
   y: number;
@@ -91,8 +85,6 @@ export class ChromaticMatrix {
   private pulseTimers: number[] = [];
   private elapsedTimer: number | null = null;
   private endHoldTimer: number | null = null;
-  private keyboardActive = false;
-  private numpadLayout: "standard" | "numpad" = "standard";
 
   // Estado de animación suave (200ms como AnimatedContainer en Flutter)
   private camoProgress = 0;
@@ -115,10 +107,6 @@ export class ChromaticMatrix {
     this.resize();
     this.bindEvents();
     this.draw();
-  }
-
-  public setNumpadLayout(layout: "standard" | "numpad"): void {
-    this.numpadLayout = layout;
   }
 
   public resize(): void {
@@ -152,33 +140,12 @@ export class ChromaticMatrix {
     this.isHoldingEnd = false;
     this.pointerPos = null;
     this.lastPointerPos = null;
-    this.keyboardActive = false;
     this.camoTarget = 0;
     this.canvas.classList.remove("dragging");
     this.clearTimers();
     this.callbacks.onProgress?.(0);
     this.callbacks.onElapsed?.(0);
     this.ensureAnimating();
-  }
-
-  public submitKeyboardSequence(): void {
-    if (this.sequence.length === 0) return;
-    const durationMs = this.startTime ? Math.round(performance.now() - this.startTime) : 0;
-    const captured = [...this.sequence];
-    this.reset();
-    this.callbacks.onComplete({ pattern: captured, durationMs });
-  }
-
-  public addNodeFromKeyboard(keyDigit1to9: number): void {
-    if (keyDigit1to9 < 1 || keyDigit1to9 > 9) return;
-    const canonicalNode =
-      this.numpadLayout === "numpad" ? NUMPAD_KEY_TO_NODE[keyDigit1to9] : keyDigit1to9;
-    this.keyboardActive = true;
-    this.pushNode(canonicalNode);
-  }
-
-  public hasActiveKeyboardSequence(): boolean {
-    return this.keyboardActive && this.sequence.length > 0;
   }
 
   private clearTimers(): void {

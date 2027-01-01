@@ -251,11 +251,6 @@ body {
   min-height: 1.2em;
 }
 
-.kbd-bar {
-  display: flex;
-  gap: 8px;
-}
-
 .auth-links {
   display: flex;
   flex-wrap: wrap;

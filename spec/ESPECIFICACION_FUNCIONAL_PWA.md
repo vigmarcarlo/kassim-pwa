@@ -53,7 +53,6 @@ flowchart TD
 * **Camuflaje cromático:** Al tocar el primer nodo, los 9 nodos adoptan el color inicial.
 * **Guía discreta de ritmo:** Micro-vibración háptica (móvil) y pulso sutil en el borde a los `3 s` y `6 s`.
 * **Aviso neutro de zona frontera:** Si falla y la duración cayó en `2.7–3.3 s` o `5.7–6.3 s`, muestra *"Trazo muy cerca del cambio de ritmo. Inténtalo de nuevo con calma"* (sin revelar si debe ir más rápido o más lento, evitando el oráculo de ritmo).
-* **Teclado en escritorio:** Teclas `1–9` + `Enter` + `Esc` (con opción de mapa estándar o estilo Numpad en Ajustes).
 
 ### 3.3. Bóveda Principal (Estilo Google Authenticator)
 * **Encabezado minimalista:** Logo **KASSIM**, insignia del Identicon + contador de sesión (ej. `01:58`), botón `Ajustes` (con punto indicador si hay cambios sin respaldar) y botón `Bloquear`.
@@ -73,11 +72,11 @@ flowchart TD
 * **Regla de integridad:** Cada cuenta tiene un `id` (UUID v4). Editar actualiza solo ese `id`; crear siempre genera un `id` nuevo.
 
 ### 3.5. Ajustes, Respaldo JSON, Ayuda y Acerca de
-* **Ayuda y Acerca de (`?` en barra superior):** Accesible en cualquier momento (bloqueado o desbloqueado) con pestañas **Ayuda** (cómo funciona, ritmo temporal, migración entre dispositivos, cambio de versión, atajos PC) y **Acerca de** (versión, garantías `Kassim-Spec v1.0` + `CSP: connect-src 'none'`, autoría académica y licencia MIT).
+* **Ayuda y Acerca de (`?` en barra superior):** Accesible en cualquier momento (bloqueado o desbloqueado) con pestañas **Ayuda** (cómo funciona, ritmo temporal, migración entre dispositivos, cambio de versión) y **Acerca de** (versión, garantías `Kassim-Spec v1.0` + `CSP: connect-src 'none'`, autoría académica y licencia MIT).
 * **Multidispositivo (Importar / Exportar JSON):**
   - `Exportar metadatos (.json)` en 1 clic (solo `settings` y `accounts`, nunca el `verifier` ni secretos). Reinicia el contador de cambios sin respaldar.
   - `Importar metadatos (.json)` fusionando cuentas por `id` o `nombre+cuenta` sin borrar las existentes.
-* **Preferencias:** Tema (`Oscuro` / `Claro`), teclado (`Estándar` / `Numpad`), KDF (`PBKDF2 600k` / `100k`), tiempo de sesión (`1 / 2 / 5 min`) y limpieza de portapapeles (`30 / 45 / 60 s`).
+* **Preferencias:** Tema (`Oscuro` / `Claro`), KDF (`PBKDF2 600k` / `100k`), tiempo de sesión (`1 / 2 / 5 min`) y limpieza de portapapeles (`30 / 45 / 60 s`).
 * **Restablecimiento de emergencia:** Ofrece exportar JSON antes de borrar y exige escribir **`ELIMINAR`**.
 
 ---

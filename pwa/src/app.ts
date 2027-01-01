@@ -90,9 +90,6 @@ class KassimApp {
   private readonly zoneL = qs<HTMLSpanElement>("#zone-l");
   private readonly matrixBox = qs<HTMLDivElement>("#matrix-box");
   private readonly matrixStatus = qs<HTMLParagraphElement>("#matrix-status");
-  private readonly kbdBar = qs<HTMLDivElement>("#kbd-bar");
-  private readonly kbdSubmitBtn = qs<HTMLButtonElement>("#kbd-submit-btn");
-  private readonly kbdClearBtn = qs<HTMLButtonElement>("#kbd-clear-btn");
 
   private readonly practiceToggleBtn = qs<HTMLButtonElement>("#practice-toggle-btn");
   private readonly regImportBtn = qs<HTMLButtonElement>("#reg-import-btn");
@@ -132,7 +129,6 @@ class KassimApp {
   private readonly exportBtn = qs<HTMLButtonElement>("#export-btn");
   private readonly importBtn = qs<HTMLButtonElement>("#import-btn");
   private readonly setTheme = qs<HTMLSelectElement>("#set-theme");
-  private readonly setNumpad = qs<HTMLSelectElement>("#set-numpad");
   private readonly setSession = qs<HTMLSelectElement>("#set-session");
   private readonly setClipboard = qs<HTMLSelectElement>("#set-clipboard");
   private readonly setKdf = qs<HTMLSelectElement>("#set-kdf");
@@ -164,7 +160,6 @@ class KassimApp {
         void this.handleMatrixComplete(capture);
       },
       onProgress: (count) => {
-        this.kbdBar.hidden = !this.matrix.hasActiveKeyboardSequence();
         if (count > 0 && !this.isBusy) {
           this.matrixStatus.textContent = `Nodos: ${count}`;
         } else if (!this.isBusy) {
@@ -182,7 +177,6 @@ class KassimApp {
         }
       },
     });
-    this.matrix.setNumpadLayout(this.vault.settings.numpad_layout);
 
     this.bindEvents();
     this.enterAuthView(this.vault.verifier ? "unlock" : "register");
@@ -197,9 +191,6 @@ class KassimApp {
         if (id) qs<HTMLDialogElement>(`#${id}`).close();
       });
     });
-
-    this.kbdSubmitBtn.addEventListener("click", () => this.matrix.submitKeyboardSequence());
-    this.kbdClearBtn.addEventListener("click", () => this.matrix.reset());
 
     this.practiceToggleBtn.addEventListener("click", () => {
       this.practiceMode = !this.practiceMode;
@@ -253,11 +244,6 @@ class KassimApp {
       saveVault(this.vault);
       this.matrix.draw();
     });
-    this.setNumpad.addEventListener("change", () => {
-      this.vault.settings.numpad_layout = this.setNumpad.value === "numpad" ? "numpad" : "standard";
-      this.matrix.setNumpadLayout(this.vault.settings.numpad_layout);
-      saveVault(this.vault);
-    });
     this.setSession.addEventListener("change", () => {
       this.vault.settings.session_timeout_sec = Number(this.setSession.value) || 120;
       saveVault(this.vault);
@@ -302,24 +288,6 @@ class KassimApp {
       this.markVaultDirty();
       this.renderVaultList();
       this.showToast(`"${account.nombre}" restaurado.`);
-    });
-
-    // Teclado rápido 1-9 / Enter / Escape en pantalla de matriz
-    window.addEventListener("keydown", (ev) => {
-      if (this.authView.hidden) return;
-      const tag = (ev.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
-      if (document.querySelector("dialog[open]")) return;
-
-      if (ev.key >= "1" && ev.key <= "9") {
-        ev.preventDefault();
-        this.matrix.addNodeFromKeyboard(Number(ev.key));
-      } else if (ev.key === "Enter" && this.matrix.hasActiveKeyboardSequence()) {
-        ev.preventDefault();
-        this.matrix.submitKeyboardSequence();
-      } else if (ev.key === "Escape") {
-        this.matrix.reset();
-      }
     });
 
     // Gracia de 30s al cambiar de app en móvil (no corta el flujo de copiar/pegar)
@@ -389,7 +357,7 @@ class KassimApp {
     } else if (this.authMode === "register") {
       this.matrixStatus.textContent = "Paso 1 de 2: traza al menos 3 nodos";
     } else {
-      this.matrixStatus.textContent = "Traza al menos 3 nodos (o usa teclado 1–9 + Enter)";
+      this.matrixStatus.textContent = "Traza al menos 3 nodos";
     }
   }
 
@@ -798,7 +766,6 @@ class KassimApp {
 
   private openSettingsDialog(): void {
     this.setTheme.value = this.vault.settings.theme;
-    this.setNumpad.value = this.vault.settings.numpad_layout;
     this.setSession.value = String(this.vault.settings.session_timeout_sec);
     this.setClipboard.value = String(this.vault.settings.clipboard_timeout_sec);
     this.setKdf.value = this.vault.settings.kdf_default;
@@ -844,7 +811,6 @@ class KassimApp {
       this.vault = vault;
       saveVault(this.vault);
       this.applySettingsToUi();
-      this.matrix.setNumpadLayout(this.vault.settings.numpad_layout);
       this.renderVaultList();
       this.showToast(`Se importaron ${importedCount} cuenta(s).`);
     } catch (err) {

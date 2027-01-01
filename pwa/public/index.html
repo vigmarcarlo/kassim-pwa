@@ -67,11 +67,6 @@
 
       <p id="matrix-status" class="matrix-status">Traza al menos 3 nodos</p>
 
-      <div id="kbd-bar" class="kbd-bar" hidden>
-        <button id="kbd-submit-btn" type="button" class="btn btn-primary btn-sm">Confirmar (Enter)</button>
-        <button id="kbd-clear-btn" type="button" class="btn btn-ghost btn-sm">Limpiar (Esc)</button>
-      </div>
-
       <div class="auth-links">
         <button id="practice-toggle-btn" type="button" class="link-btn" hidden>Practicar ritmo</button>
         <button id="reg-import-btn" type="button" class="link-btn" hidden>Importar respaldo JSON</button>
@@ -180,13 +175,6 @@
             </select>
           </label>
           <label class="field">
-            <span>Teclado (PC)</span>
-            <select id="set-numpad">
-              <option value="standard">Estándar (1-2-3 arriba)</option>
-              <option value="numpad">Numpad (7-8-9 arriba)</option>
-            </select>
-          </label>
-          <label class="field">
             <span>Auto-bloqueo</span>
             <select id="set-session">
               <option value="60">1 minuto</option>
@@ -202,11 +190,11 @@
               <option value="60">60 segundos</option>
             </select>
           </label>
-          <label class="field full-span">
+          <label class="field">
             <span>Derivación criptográfica</span>
             <select id="set-kdf">
-              <option value="v1-pbkdf2-600k">PBKDF2 600k (OWASP · Recomendado)</option>
-              <option value="v1-pbkdf2-100k">PBKDF2 100k (Más rápido)</option>
+              <option value="v1-pbkdf2-600k">PBKDF2 600k (OWASP)</option>
+              <option value="v1-pbkdf2-100k">PBKDF2 100k (Rápido)</option>
             </select>
           </label>
         </div>
@@ -296,14 +284,6 @@
           <p>
             Toca la cuenta para copiar tu clave actual, luego pulsa <strong>✎ Editar → Opciones de cuenta</strong>,
             sube la <strong>Versión</strong> (ej. de <code>1</code> a <code>2</code>), guarda y toca la cuenta de nuevo para obtener la nueva clave.
-          </p>
-        </article>
-
-        <article class="help-block">
-          <h4>Teclado en PC</h4>
-          <p>
-            Puedes trazar usando las teclas <code>1–9</code>, pulsar <code>Enter</code> para confirmar y <code>Esc</code> para limpiar
-            (configurable entre Estándar y Numpad en <strong>⚙ Ajustes</strong>).
           </p>
         </article>
       </div>

@@ -20,7 +20,6 @@ export interface AppSettings {
   clipboard_timeout_sec: number;
   background_grace_sec: number;
   theme: "dark" | "light";
-  numpad_layout: "standard" | "numpad";
 }
 
 export interface BackupMeta {
@@ -57,7 +56,6 @@ export function defaultSettings(): AppSettings {
     clipboard_timeout_sec: 45,
     background_grace_sec: 30,
     theme: "dark",
-    numpad_layout: "standard",
   };
 }
 
@@ -159,7 +157,6 @@ function sanitizeSettings(raw?: Partial<AppSettings>): AppSettings {
         ? raw.background_grace_sec
         : def.background_grace_sec,
     theme: raw.theme === "light" ? "light" : "dark",
-    numpad_layout: raw.numpad_layout === "numpad" ? "numpad" : "standard",
   };
 }
 
