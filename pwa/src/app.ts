@@ -101,6 +101,7 @@ class KassimApp {
   private readonly sessionPill = qs<HTMLSpanElement>("#session-pill");
   private readonly identiconText = qs<HTMLSpanElement>("#identicon-text");
   private readonly sessionTimerEl = qs<HTMLSpanElement>("#session-timer");
+  private readonly helpBtn = qs<HTMLButtonElement>("#help-btn");
   private readonly settingsBtn = qs<HTMLButtonElement>("#settings-btn");
   private readonly dirtyDot = qs<HTMLSpanElement>("#dirty-dot");
   private readonly lockBtn = qs<HTMLButtonElement>("#lock-btn");
@@ -141,6 +142,12 @@ class KassimApp {
   private readonly resetExportBtn = qs<HTMLButtonElement>("#reset-export-btn");
   private readonly resetConfirmInput = qs<HTMLInputElement>("#reset-confirm-input");
   private readonly resetConfirmBtn = qs<HTMLButtonElement>("#reset-confirm-btn");
+
+  private readonly helpDialog = qs<HTMLDialogElement>("#help-dialog");
+  private readonly tabHelpBtn = qs<HTMLButtonElement>("#tab-help-btn");
+  private readonly tabAboutBtn = qs<HTMLButtonElement>("#tab-about-btn");
+  private readonly tabHelpPanel = qs<HTMLDivElement>("#tab-help-panel");
+  private readonly tabAboutPanel = qs<HTMLDivElement>("#tab-about-panel");
 
   private readonly importInput = qs<HTMLInputElement>("#import-input");
   private readonly toastEl = qs<HTMLDivElement>("#toast");
@@ -208,7 +215,10 @@ class KassimApp {
     this.authResetBtn.addEventListener("click", () => this.openResetDialog());
 
     this.lockBtn.addEventListener("click", () => this.lockSession("Bóveda bloqueada."));
+    this.helpBtn.addEventListener("click", () => this.openHelpDialog("help"));
     this.settingsBtn.addEventListener("click", () => this.openSettingsDialog());
+    this.tabHelpBtn.addEventListener("click", () => this.selectHelpTab("help"));
+    this.tabAboutBtn.addEventListener("click", () => this.selectHelpTab("about"));
 
     this.searchInput.addEventListener("input", () => {
       this.bumpSessionTimer();
@@ -769,6 +779,21 @@ class KassimApp {
     this.markVaultDirty();
     this.renderVaultList();
     this.showToast(`"${acc.nombre}" eliminado.`, false, true);
+  }
+
+  private openHelpDialog(tab: "help" | "about"): void {
+    this.selectHelpTab(tab);
+    this.helpDialog.showModal();
+  }
+
+  private selectHelpTab(tab: "help" | "about"): void {
+    const isHelp = tab === "help";
+    this.tabHelpBtn.classList.toggle("active", isHelp);
+    this.tabAboutBtn.classList.toggle("active", !isHelp);
+    this.tabHelpBtn.setAttribute("aria-selected", String(isHelp));
+    this.tabAboutBtn.setAttribute("aria-selected", String(!isHelp));
+    this.tabHelpPanel.hidden = !isHelp;
+    this.tabAboutPanel.hidden = isHelp;
   }
 
   private openSettingsDialog(): void {

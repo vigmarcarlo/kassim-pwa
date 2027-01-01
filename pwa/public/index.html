@@ -31,6 +31,9 @@
           <span class="dot">·</span>
           <span id="session-timer">02:00</span>
         </span>
+        <button id="help-btn" type="button" class="icon-btn" title="Ayuda y Acerca de" aria-label="Ayuda">
+          ?
+        </button>
         <button id="settings-btn" type="button" class="icon-btn" title="Ajustes y Respaldo" aria-label="Ajustes">
           ⚙
           <span id="dirty-dot" class="dirty-dot" hidden></span>
@@ -237,6 +240,100 @@
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" data-close="reset-dialog">Cancelar</button>
         <button id="reset-confirm-btn" type="button" class="btn btn-danger" disabled>Borrar todo</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Ayuda y Acerca de -->
+  <dialog id="help-dialog" class="modal">
+    <div class="modal-body">
+      <div class="modal-header">
+        <h3>Ayuda y Acerca de</h3>
+        <button type="button" class="icon-btn" data-close="help-dialog">×</button>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button id="tab-help-btn" type="button" class="tab-btn active" role="tab" aria-selected="true">
+          Ayuda
+        </button>
+        <button id="tab-about-btn" type="button" class="tab-btn" role="tab" aria-selected="false">
+          Acerca de
+        </button>
+      </div>
+
+      <div id="tab-help-panel" class="help-content">
+        <article class="help-block">
+          <h4>¿Cómo funciona Kassim?</h4>
+          <p>
+            Kassim <strong>no guarda tus contraseñas</strong> en ningún servidor ni en este dispositivo.
+            Las calcula al instante a partir de tu patrón cromático, tu ritmo y el nombre del servicio.
+          </p>
+        </article>
+
+        <article class="help-block">
+          <h4>El factor de Ritmo Temporal</h4>
+          <p>
+            La velocidad con la que dibujas forma parte de tu llave:
+            <strong>Rápido (&lt; 3s)</strong>, <strong>Normal (3–6s)</strong> o <strong>Lento (&gt; 6s)</strong>.
+            El borde de la matriz emite un pulso discreto al cruzar los 3 s y 6 s para guiarte sin mostrar etiquetas.
+          </p>
+        </article>
+
+        <article class="help-block">
+          <h4>Cambiar de dispositivo sin perder claves</h4>
+          <ol class="help-list">
+            <li>En tu equipo actual ve a <strong>⚙ Ajustes → Exportar JSON</strong>.</li>
+            <li>Pasa ese archivo a tu nuevo equipo (solo contiene nombres de cuentas y versiones, nunca secretos).</li>
+            <li>En el equipo nuevo pulsa <strong>Importar respaldo JSON</strong> y registra tu <strong>mismo patrón y ritmo</strong>.</li>
+          </ol>
+          <p class="help-note">
+            Si pierdes tu equipo sin respaldo JSON, tampoco pierdes tus claves: registra tu mismo patrón y ritmo y vuelve a agregar el servicio.
+          </p>
+        </article>
+
+        <article class="help-block">
+          <h4>Cambiar una contraseña (Versión)</h4>
+          <p>
+            Toca la cuenta para copiar tu clave actual, luego pulsa <strong>✎ Editar → Opciones de cuenta</strong>,
+            sube la <strong>Versión</strong> (ej. de <code>1</code> a <code>2</code>), guarda y toca la cuenta de nuevo para obtener la nueva clave.
+          </p>
+        </article>
+
+        <article class="help-block">
+          <h4>Teclado en PC</h4>
+          <p>
+            Puedes trazar usando las teclas <code>1–9</code>, pulsar <code>Enter</code> para confirmar y <code>Esc</code> para limpiar
+            (configurable entre Estándar y Numpad en <strong>⚙ Ajustes</strong>).
+          </p>
+        </article>
+      </div>
+
+      <div id="tab-about-panel" class="help-content" hidden>
+        <div class="about-hero">
+          <img src="./icon.svg" alt="Kassim" width="56" height="56" />
+          <div>
+            <h4>Kassim PWA</h4>
+            <p class="muted-left">Versión 1.2 · Kassim-Spec v1.0 · Licencia MIT</p>
+          </div>
+        </div>
+
+        <article class="help-block">
+          <h4>Garantías de seguridad</h4>
+          <ul class="help-list">
+            <li><strong>Cero persistencia de secretos:</strong> patrones, ritmos y contraseñas solo viven en RAM durante la sesión.</li>
+            <li><strong>Aislamiento de red (CSP):</strong> política <code>connect-src 'none'</code> que bloquea cualquier conexión saliente.</li>
+            <li><strong>Criptografía auditable:</strong> <code>PBKDF2-HMAC-SHA256</code> (600,000 iteraciones OWASP) vía Web Crypto API nativa, muestreo sin sesgo modular y compatibilidad 100% con <code>kassim_cli.py</code>.</li>
+            <li><strong>100% Offline-First:</strong> funciona en modo avión sin servidores ni telemetría.</li>
+          </ul>
+        </article>
+
+        <article class="help-block">
+          <h4>Origen y autoría</h4>
+          <p>
+            Creado por <strong>Vigmar José Carlo Morales</strong> a partir de la tesis de Maestría en Seguridad Informática
+            (Universidad Autónoma Juan Misael Saracho — UAJMS, 2026).
+          </p>
+        </article>
       </div>
     </div>
   </dialog>

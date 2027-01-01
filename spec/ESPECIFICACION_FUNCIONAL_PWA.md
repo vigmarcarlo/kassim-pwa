@@ -72,7 +72,8 @@ flowchart TD
   - Versión (`1` por defecto).
 * **Regla de integridad:** Cada cuenta tiene un `id` (UUID v4). Editar actualiza solo ese `id`; crear siempre genera un `id` nuevo.
 
-### 3.5. Ajustes, Respaldo JSON y Restablecimiento
+### 3.5. Ajustes, Respaldo JSON, Ayuda y Acerca de
+* **Ayuda y Acerca de (`?` en barra superior):** Accesible en cualquier momento (bloqueado o desbloqueado) con pestañas **Ayuda** (cómo funciona, ritmo temporal, migración entre dispositivos, cambio de versión, atajos PC) y **Acerca de** (versión, garantías `Kassim-Spec v1.0` + `CSP: connect-src 'none'`, autoría académica y licencia MIT).
 * **Multidispositivo (Importar / Exportar JSON):**
   - `Exportar metadatos (.json)` en 1 clic (solo `settings` y `accounts`, nunca el `verifier` ni secretos). Reinicia el contador de cambios sin respaldar.
   - `Importar metadatos (.json)` fusionando cuentas por `id` o `nombre+cuenta` sin borrar las existentes.
