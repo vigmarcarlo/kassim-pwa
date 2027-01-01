@@ -213,9 +213,9 @@ body {
 
 .matrix-box {
   width: 100%;
-  max-width: 320px;
+  max-width: 356px;
   aspect-ratio: 1;
-  border-radius: 24px;
+  border-radius: 26px;
   border: 2px solid var(--border);
   background: var(--surface);
   display: grid;
@@ -246,7 +246,11 @@ body {
   width: 100%;
   height: 100%;
   display: block;
-  cursor: crosshair;
+  cursor: pointer;
+}
+
+#matrix-canvas.dragging {
+  cursor: grabbing;
 }
 
 .matrix-status {

@@ -1,7 +1,8 @@
 /**
- * Matriz Cromática 3×3 en HTML5 Canvas.
- * Soporta gestos táctiles, arrastre con ratón y teclado numérico (Estándar o Numpad).
- * Implementa camuflaje cromático al primer toque y pulso discreto de ritmo (3s / 6s).
+ * Matriz Cromática 3×3 en HTML5 Canvas — Física y animación fluida a 60 fps.
+ * - Círculos cromáticos puros (sin números) con proporciones fieles a Flutter (~78px).
+ * - Colisión por segmento + getCoalescedEvents() para trazos rápidos sin pérdida de nodos.
+ * - Interpolación suave de camuflaje cromático (200 ms), escala elástica y cierre de 300 ms.
  */
 
 export interface PatternCapture {
@@ -28,17 +29,22 @@ export const RESEARCH_COLORS = [
   "#9E9E9E", // 9: Gris
 ] as const;
 
-// Mapeo de tecla física -> nodo canónico (1..9, arriba-izquierda a abajo-derecha)
+interface RGB {
+  r: number;
+  g: number;
+  b: number;
+}
+
+const RESEARCH_RGB: RGB[] = RESEARCH_COLORS.map((hex) => ({
+  r: parseInt(hex.slice(1, 3), 16),
+  g: parseInt(hex.slice(3, 5), 16),
+  b: parseInt(hex.slice(5, 7), 16),
+}));
+
 const NUMPAD_KEY_TO_NODE: Record<number, number> = {
   7: 1, 8: 2, 9: 3,
   4: 4, 5: 5, 6: 6,
   1: 7, 2: 8, 3: 9,
-};
-
-const NODE_TO_NUMPAD_LABEL: Record<number, string> = {
-  1: "7", 2: "8", 3: "9",
-  4: "4", 5: "5", 6: "6",
-  7: "1", 8: "2", 9: "3",
 };
 
 interface Point {
@@ -46,22 +52,56 @@ interface Point {
   y: number;
 }
 
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function lerpRgb(a: RGB, b: RGB, t: number): string {
+  const r = Math.round(lerp(a.r, b.r, t));
+  const g = Math.round(lerp(a.g, b.g, t));
+  const bl = Math.round(lerp(a.b, b.b, t));
+  return `rgb(${r}, ${g}, ${bl})`;
+}
+
+function distToSegment(p: Point, a: Point, b: Point): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) return Math.hypot(p.x - a.x, p.y - a.y);
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq));
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
 export class ChromaticMatrix {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly callbacks: MatrixCallbacks;
 
+  private cssSize = 340;
   private nodes: Point[] = [];
-  private nodeRadius = 26;
-  private hitRadius = 38;
+  private nodeRadius = 38;
+  private hitRadius = 37;
+
   private sequence: number[] = [];
   private startTime = 0;
   private isDragging = false;
+  private isHoldingEnd = false;
   private pointerPos: Point | null = null;
+  private lastPointerPos: Point | null = null;
   private pulseTimers: number[] = [];
   private elapsedTimer: number | null = null;
+  private endHoldTimer: number | null = null;
   private keyboardActive = false;
   private numpadLayout: "standard" | "numpad" = "standard";
+
+  // Estado de animación suave (200ms como AnimatedContainer en Flutter)
+  private camoProgress = 0;
+  private camoTarget = 0;
+  private lastActiveIdx = 0;
+  private nodeScale: number[] = Array(9).fill(1);
+  private nodeGlow: number[] = Array(9).fill(0);
+  private rafId: number | null = null;
+  private lastFrameTime = 0;
 
   constructor(canvas: HTMLCanvasElement, callbacks: MatrixCallbacks) {
     this.canvas = canvas;
@@ -79,21 +119,22 @@ export class ChromaticMatrix {
 
   public setNumpadLayout(layout: "standard" | "numpad"): void {
     this.numpadLayout = layout;
-    this.draw();
   }
 
   public resize(): void {
     const rect = this.canvas.getBoundingClientRect();
-    const size = Math.max(240, Math.min(rect.width || 300, 340));
+    const size = rect.width > 0 ? rect.width : 340;
+    this.cssSize = size;
     const dpr = window.devicePixelRatio || 1;
     this.canvas.width = Math.round(size * dpr);
     this.canvas.height = Math.round(size * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const pad = size * 0.17;
+    // Proporciones fieles a Flutter (nodos grandes ~78px de diámetro en 340px)
+    this.nodeRadius = size * 0.114;
+    this.hitRadius = this.nodeRadius * 0.98;
+    const pad = this.nodeRadius + size * 0.065;
     const step = (size - pad * 2) / 2;
-    this.nodeRadius = Math.max(20, Math.min(27, size * 0.082));
-    this.hitRadius = Math.max(38, this.nodeRadius * 1.48);
 
     this.nodes = [];
     for (let row = 0; row < 3; row++) {
@@ -108,12 +149,16 @@ export class ChromaticMatrix {
     this.sequence = [];
     this.startTime = 0;
     this.isDragging = false;
+    this.isHoldingEnd = false;
     this.pointerPos = null;
+    this.lastPointerPos = null;
     this.keyboardActive = false;
+    this.camoTarget = 0;
+    this.canvas.classList.remove("dragging");
     this.clearTimers();
     this.callbacks.onProgress?.(0);
     this.callbacks.onElapsed?.(0);
-    this.draw();
+    this.ensureAnimating();
   }
 
   public submitKeyboardSequence(): void {
@@ -145,6 +190,10 @@ export class ChromaticMatrix {
       window.clearInterval(this.elapsedTimer);
       this.elapsedTimer = null;
     }
+    if (this.endHoldTimer !== null) {
+      window.clearTimeout(this.endHoldTimer);
+      this.endHoldTimer = null;
+    }
   }
 
   private startRhythmTimers(): void {
@@ -173,17 +222,22 @@ export class ChromaticMatrix {
   }
 
   private pushNode(node1to9: number): void {
+    if (this.isHoldingEnd) return;
     if (this.sequence.length > 0 && this.sequence[this.sequence.length - 1] === node1to9) {
       return;
     }
     if (this.sequence.length === 0) {
       this.startTime = performance.now();
+      this.lastActiveIdx = node1to9 - 1;
+      this.camoTarget = 1;
       this.startRhythmTimers();
     }
     this.sequence.push(node1to9);
+    // Impulso elástico sutil al tocar el nodo
+    this.nodeScale[node1to9 - 1] = 1.1;
     if (navigator.vibrate) navigator.vibrate(10);
     this.callbacks.onProgress?.(this.sequence.length);
-    this.draw();
+    this.ensureAnimating();
   }
 
   private getPointerPoint(ev: PointerEvent): Point {
@@ -194,15 +248,20 @@ export class ChromaticMatrix {
     };
   }
 
-  private hitTest(pt: Point): number | null {
+  private checkSegmentHits(from: Point, to: Point): void {
+    // Recoge nodos tocados a lo largo del segmento ordenados por cercanía al origen
+    const hits: Array<{ node: number; distAlong: number }> = [];
     for (let i = 0; i < this.nodes.length; i++) {
-      const dx = pt.x - this.nodes[i].x;
-      const dy = pt.y - this.nodes[i].y;
-      if (Math.hypot(dx, dy) <= this.hitRadius) {
-        return i + 1;
+      const center = this.nodes[i];
+      if (distToSegment(center, from, to) <= this.hitRadius) {
+        const dFrom = Math.hypot(center.x - from.x, center.y - from.y);
+        hits.push({ node: i + 1, distAlong: dFrom });
       }
     }
-    return null;
+    hits.sort((a, b) => a.distAlong - b.distAlong);
+    for (const h of hits) {
+      this.pushNode(h.node);
+    }
   }
 
   private bindEvents(): void {
@@ -211,41 +270,46 @@ export class ChromaticMatrix {
       this.canvas.setPointerCapture(ev.pointerId);
       this.reset();
       this.isDragging = true;
+      this.canvas.classList.add("dragging");
       const pt = this.getPointerPoint(ev);
       this.pointerPos = pt;
-      const hit = this.hitTest(pt);
-      if (hit !== null) {
-        this.pushNode(hit);
-      } else {
-        this.draw();
-      }
+      this.lastPointerPos = pt;
+      this.checkSegmentHits(pt, pt);
+      this.ensureAnimating();
     });
 
     this.canvas.addEventListener("pointermove", (ev) => {
       if (!this.isDragging) return;
       ev.preventDefault();
-      const pt = this.getPointerPoint(ev);
-      this.pointerPos = pt;
-      const hit = this.hitTest(pt);
-      if (hit !== null) {
-        this.pushNode(hit);
-      } else {
-        this.draw();
+      const events = typeof ev.getCoalescedEvents === "function" ? ev.getCoalescedEvents() : [ev];
+      const list = events.length > 0 ? events : [ev];
+      for (const sample of list) {
+        const pt = this.getPointerPoint(sample);
+        const prev = this.lastPointerPos ?? pt;
+        this.pointerPos = pt;
+        this.checkSegmentHits(prev, pt);
+        this.lastPointerPos = pt;
       }
+      this.draw();
     });
 
     const finishDrag = (): void => {
       if (!this.isDragging) return;
       this.isDragging = false;
       this.pointerPos = null;
+      this.lastPointerPos = null;
+      this.canvas.classList.remove("dragging");
+
       if (this.sequence.length > 0) {
         const durationMs = Math.round(performance.now() - this.startTime);
         const captured = [...this.sequence];
+        this.isHoldingEnd = true;
         this.draw();
-        window.setTimeout(() => {
+        // Cierre visual de 300 ms idéntico a Flutter
+        this.endHoldTimer = window.setTimeout(() => {
           this.reset();
           this.callbacks.onComplete({ pattern: captured, durationMs });
-        }, 140);
+        }, 300);
       } else {
         this.reset();
       }
@@ -256,21 +320,68 @@ export class ChromaticMatrix {
     window.addEventListener("resize", () => this.resize());
   }
 
+  private ensureAnimating(): void {
+    if (this.rafId !== null) return;
+    this.lastFrameTime = performance.now();
+    const step = (now: number): void => {
+      const dt = Math.min(0.05, (now - this.lastFrameTime) / 1000);
+      this.lastFrameTime = now;
+      const speed = dt / 0.18; // ~180-200ms de transición suave
+
+      let needsMore = false;
+
+      if (Math.abs(this.camoProgress - this.camoTarget) > 0.005) {
+        this.camoProgress += (this.camoTarget - this.camoProgress) * Math.min(1, speed * 2.2);
+        needsMore = true;
+      } else {
+        this.camoProgress = this.camoTarget;
+      }
+
+      for (let i = 0; i < 9; i++) {
+        const selected = this.sequence.includes(i + 1);
+        const targetScale = selected ? 1.03 : 1.0;
+        const targetGlow = selected ? 1 : 0;
+
+        if (Math.abs(this.nodeScale[i] - targetScale) > 0.003) {
+          this.nodeScale[i] += (targetScale - this.nodeScale[i]) * Math.min(1, speed * 2.6);
+          needsMore = true;
+        } else {
+          this.nodeScale[i] = targetScale;
+        }
+
+        if (Math.abs(this.nodeGlow[i] - targetGlow) > 0.005) {
+          this.nodeGlow[i] += (targetGlow - this.nodeGlow[i]) * Math.min(1, speed * 2.4);
+          needsMore = true;
+        } else {
+          this.nodeGlow[i] = targetGlow;
+        }
+      }
+
+      this.draw();
+      if (needsMore) {
+        this.rafId = window.requestAnimationFrame(step);
+      } else {
+        this.rafId = null;
+      }
+    };
+    this.rafId = window.requestAnimationFrame(step);
+  }
+
   public draw(): void {
-    const rect = this.canvas.getBoundingClientRect();
-    const size = Math.max(240, Math.min(rect.width || 300, 340));
+    const size = this.cssSize;
     const ctx = this.ctx;
     ctx.clearRect(0, 0, size, size);
 
     const isLight = document.documentElement.dataset.theme === "light";
-    const activeColor =
-      this.sequence.length > 0 ? RESEARCH_COLORS[this.sequence[0] - 1] : null;
+    const activeRgb = RESEARCH_RGB[this.lastActiveIdx];
+    const activeHex = RESEARCH_COLORS[this.lastActiveIdx];
 
+    // Trazo entre nodos (grosor 15px, opacidad 0.14 fiel a Flutter)
     if (this.sequence.length >= 2) {
       ctx.save();
-      ctx.strokeStyle = activeColor ?? "#E2B85C";
-      ctx.globalAlpha = 0.22;
-      ctx.lineWidth = 12;
+      ctx.strokeStyle = activeHex;
+      ctx.globalAlpha = 0.14;
+      ctx.lineWidth = 15;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.beginPath();
@@ -283,11 +394,12 @@ export class ChromaticMatrix {
       ctx.restore();
     }
 
+    // Línea de arrastre sutil (6px como en Flutter)
     if (this.isDragging && this.sequence.length > 0 && this.pointerPos) {
       const last = this.nodes[this.sequence[this.sequence.length - 1] - 1];
       ctx.save();
-      ctx.strokeStyle = isLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.14)";
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.12)";
+      ctx.lineWidth = 6;
       ctx.lineCap = "round";
       ctx.beginPath();
       ctx.moveTo(last.x, last.y);
@@ -296,42 +408,34 @@ export class ChromaticMatrix {
       ctx.restore();
     }
 
+    // 9 nodos cromáticos puros (sin números)
     for (let i = 0; i < this.nodes.length; i++) {
-      const nodeNum = i + 1;
       const pt = this.nodes[i];
-      const isSelected = this.sequence.includes(nodeNum);
-      const fill = activeColor ?? RESEARCH_COLORS[i];
+      const glow = this.nodeGlow[i];
+      const radius = this.nodeRadius * this.nodeScale[i];
+      const fill = lerpRgb(RESEARCH_RGB[i], activeRgb, this.camoProgress);
 
       ctx.save();
-      if (isSelected) {
-        ctx.shadowColor = fill;
-        ctx.shadowBlur = 18;
+      if (glow > 0.01) {
+        ctx.shadowColor = activeHex;
+        ctx.shadowBlur = 18 * glow;
       }
+
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y, this.nodeRadius, 0, Math.PI * 2);
+      ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
       ctx.fillStyle = fill;
       ctx.fill();
 
-      ctx.lineWidth = isSelected ? 3.5 : 1.5;
-      ctx.strokeStyle = isSelected
-        ? isLight
-          ? "#1E1E24"
-          : "#FFFFFF"
-        : isLight
-          ? "rgba(0,0,0,0.12)"
-          : "rgba(255,255,255,0.16)";
-      ctx.stroke();
-
-      if (!activeColor) {
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = "rgba(0,0,0,0.45)";
-        ctx.font = "600 11px system-ui, -apple-system, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        const label =
-          this.numpadLayout === "numpad" ? NODE_TO_NUMPAD_LABEL[nodeNum] : String(nodeNum);
-        ctx.fillText(label, pt.x, pt.y);
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = lerp(1.5, 4.0, glow);
+      if (glow > 0.05) {
+        ctx.strokeStyle = isLight
+          ? `rgba(26, 26, 32, ${lerp(0.1, 0.95, glow)})`
+          : `rgba(255, 255, 255, ${lerp(0.14, 0.95, glow)})`;
+      } else {
+        ctx.strokeStyle = isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.14)";
       }
+      ctx.stroke();
       ctx.restore();
     }
   }
