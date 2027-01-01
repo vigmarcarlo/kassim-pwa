@@ -166,36 +166,12 @@
             <input id="acc-version" type="number" min="1" step="1" value="1" />
           </label>
         </div>
-        <button id="acc-rotate-btn" type="button" class="btn btn-ghost btn-sm full-btn mt-sm" hidden>
-          Rotar contraseña (v1 → v2)
-        </button>
       </details>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" data-close="account-dialog">Cancelar</button>
         <button type="submit" class="btn btn-primary">Guardar</button>
       </div>
     </form>
-  </dialog>
-
-  <!-- MODAL: Asistente de Rotación (v1 -> v2) -->
-  <dialog id="rotate-dialog" class="modal">
-    <div class="modal-body">
-      <div class="modal-header">
-        <h3 id="rotate-title">Rotar contraseña</h3>
-        <button type="button" class="icon-btn" data-close="rotate-dialog">×</button>
-      </div>
-      <p id="rotate-desc" class="muted-left">
-        Copia primero tu clave actual y luego la nueva para cambiarla en el sitio web.
-      </p>
-      <div class="rotate-steps">
-        <button id="rotate-copy-old" type="button" class="btn btn-ghost full-btn">1. Copiar actual</button>
-        <button id="rotate-copy-new" type="button" class="btn btn-ghost full-btn">2. Copiar nueva</button>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-ghost" data-close="rotate-dialog">Cancelar</button>
-        <button id="rotate-confirm" type="button" class="btn btn-primary">Confirmar cambio</button>
-      </div>
-    </div>
   </dialog>
 
   <!-- MODAL: Ajustes y Respaldo Multidispositivo (JSON) -->

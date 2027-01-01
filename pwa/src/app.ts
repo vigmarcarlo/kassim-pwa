@@ -76,7 +76,6 @@ class KassimApp {
 
   // Modales y deshacer
   private editingAccountId: string | null = null;
-  private rotatingAccount: AccountMetadata | null = null;
   private deletedBackup: { account: AccountMetadata; index: number } | null = null;
   private toastTimerId: number | null = null;
 
@@ -134,13 +133,6 @@ class KassimApp {
   private readonly accProfile = qs<HTMLSelectElement>("#acc-profile");
   private readonly accVersion = qs<HTMLInputElement>("#acc-version");
   private readonly accAdvanced = qs<HTMLDetailsElement>("#acc-advanced");
-  private readonly accRotateBtn = qs<HTMLButtonElement>("#acc-rotate-btn");
-
-  private readonly rotateDialog = qs<HTMLDialogElement>("#rotate-dialog");
-  private readonly rotateTitle = qs<HTMLHeadingElement>("#rotate-title");
-  private readonly rotateCopyOld = qs<HTMLButtonElement>("#rotate-copy-old");
-  private readonly rotateCopyNew = qs<HTMLButtonElement>("#rotate-copy-new");
-  private readonly rotateConfirm = qs<HTMLButtonElement>("#rotate-confirm");
 
   private readonly settingsDialog = qs<HTMLDialogElement>("#settings-dialog");
   private readonly backupStatus = qs<HTMLParagraphElement>("#backup-status");
@@ -242,13 +234,6 @@ class KassimApp {
       ev.preventDefault();
       this.saveAccountFromForm();
     });
-    this.accRotateBtn.addEventListener("click", () => {
-      if (!this.editingAccountId) return;
-      const target = this.vault.accounts.find((a) => a.id === this.editingAccountId);
-      if (!target) return;
-      this.accountDialog.close();
-      this.openRotateDialog(target);
-    });
 
     // Barra inferior de copia
     this.copyBarReveal.addEventListener("click", () => this.toggleCopyReveal());
@@ -258,32 +243,6 @@ class KassimApp {
       }
     });
     this.copyBarClose.addEventListener("click", () => this.purgeCopyBar());
-
-    // Asistente de rotación
-    this.rotateCopyOld.addEventListener("click", () => {
-      if (this.rotatingAccount) {
-        void this.deriveAndCopy(this.rotatingAccount, this.rotatingAccount.version, "Clave actual copiada.");
-      }
-    });
-    this.rotateCopyNew.addEventListener("click", () => {
-      if (this.rotatingAccount) {
-        void this.deriveAndCopy(
-          this.rotatingAccount,
-          this.rotatingAccount.version + 1,
-          "Nueva clave copiada."
-        );
-      }
-    });
-    this.rotateConfirm.addEventListener("click", () => {
-      if (!this.rotatingAccount) return;
-      this.rotatingAccount.version += 1;
-      this.rotatingAccount.actualizado = new Date().toISOString().slice(0, 10);
-      this.markVaultDirty();
-      this.renderVaultList();
-      this.rotateDialog.close();
-      this.showToast(`"${this.rotatingAccount.nombre}" actualizado a v${this.rotatingAccount.version}.`);
-      this.rotatingAccount = null;
-    });
 
     // Ajustes y respaldo
     this.exportBtn.addEventListener("click", () => this.exportBackup());
@@ -820,10 +779,6 @@ class KassimApp {
     this.accProfile.value = acc ? acc.perfil : "safe_16";
     this.accVersion.value = String(acc ? acc.version : 1);
     this.accAdvanced.open = Boolean(acc && (acc.perfil !== "safe_16" || acc.version > 1));
-    this.accRotateBtn.hidden = !acc;
-    if (acc) {
-      this.accRotateBtn.textContent = `Rotar contraseña (v${acc.version} → v${acc.version + 1})`;
-    }
     this.accountDialog.showModal();
     this.accService.focus();
   }
@@ -863,17 +818,6 @@ class KassimApp {
     this.markVaultDirty();
     this.renderVaultList();
     this.showToast(`"${acc.nombre}" eliminado.`, false, true);
-  }
-
-  private openRotateDialog(acc: AccountMetadata): void {
-    this.bumpSessionTimer();
-    this.rotatingAccount = acc;
-    const nextV = acc.version + 1;
-    this.rotateTitle.textContent = `Rotar "${acc.nombre}" (v${acc.version} → v${nextV})`;
-    this.rotateCopyOld.textContent = `1. Copiar clave actual (v${acc.version})`;
-    this.rotateCopyNew.textContent = `2. Copiar clave nueva (v${nextV})`;
-    this.rotateConfirm.textContent = `Confirmar cambio a v${nextV}`;
-    this.rotateDialog.showModal();
   }
 
   private openSettingsDialog(): void {

@@ -34,8 +34,7 @@ flowchart TD
 
     VAULT -- "1 toque en cuenta" --> COPY["Copia directa + Barra inferior<br/>(Ver / Autolimpieza 45s)"]
     VAULT -- "Botón + o Editar" --> FORM["4. Modal Cuenta (2 campos + Opciones)"]
-    VAULT -- "Menú Rotar" --> ROTATE["5. Asistente de Rotación (v1 -> v2)"]
-    VAULT -- "Ajustes" --> SETTINGS["8. Ajustes y Respaldo JSON"]
+    VAULT -- "Ajustes" --> SETTINGS["7. Ajustes y Respaldo JSON"]
     VAULT -- "Bloquear / Timeout" --> UNLOCK
     SETTINGS --> RESET
 ```
@@ -62,7 +61,7 @@ flowchart TD
 * **Buscador fijo arriba** para filtrar al instante por nombre de servicio o usuario.
 * **Lista compacta de cuentas:** Cada fila muestra avatar con inicial, **nombre del servicio**, **usuario/email** (si existe) y etiqueta discreta `v1` si la versión $> 1$ o perfil distinto al estándar.
   - **1 toque en la fila:** Deriva desde la sesión efímera en RAM, copia al portapapeles de inmediato y despliega una **barra inferior** (`Copiada · Mostrar · Copiar usuario · 45s · ×`).
-  - **Menú `⋮` por fila:** `Ver clave`, `Rotar clave (v1 → v2)`, `Editar`, `Eliminar` (con opción `Deshacer` durante 5 s).
+  - **Acciones por fila:** `Editar` y `Eliminar` (con opción `Deshacer` durante 5 s).
 * **Botón flotante `+`:** Abre el modal simplificado de cuenta.
 
 ### 3.4. Modal Crear / Editar Cuenta (2 Campos + Opciones)
@@ -74,16 +73,10 @@ flowchart TD
   - Versión (`1` por defecto).
 * **Regla de integridad:** Cada cuenta tiene un `id` (UUID v4). Editar actualiza solo ese `id`; crear siempre genera un `id` nuevo.
 
-### 3.5. Asistente de Rotación (`v1 → v2`)
-* Permite cambiar la contraseña en un sitio web sin ir y volver manualmente:
-  1. `Copiar actual (v1)`
-  2. `Copiar nueva (v2)`
-  3. `Confirmar rotación a v2` (incrementa y guarda la versión en el catálogo).
-
-### 3.6. Derivación Rápida (*Stateless*)
+### 3.5. Derivación Rápida (*Stateless*)
 * Accesible desde la pantalla de desbloqueo para obtener una contraseña puntual en un dispositivo ajeno sin guardar nada en el navegador.
 
-### 3.7. Ajustes, Respaldo JSON y Restablecimiento
+### 3.6. Ajustes, Respaldo JSON y Restablecimiento
 * **Multidispositivo (Importar / Exportar JSON):**
   - `Exportar metadatos (.json)` en 1 clic (solo `settings` y `accounts`, nunca el `verifier` ni secretos). Reinicia el contador de cambios sin respaldar.
   - `Importar metadatos (.json)` fusionando cuentas por `id` o `nombre+cuenta` sin borrar las existentes.
