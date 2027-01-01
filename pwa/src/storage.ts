@@ -61,40 +61,26 @@ export function defaultSettings(): AppSettings {
 
 export function defaultAccounts(): AccountMetadata[] {
   const today = todayIso();
-  return [
-    {
-      id: generateId(),
-      nombre: "google",
-      cuenta: "",
-      version: 1,
-      perfil: "safe_16",
-      actualizado: today,
-    },
-    {
-      id: generateId(),
-      nombre: "github",
-      cuenta: "",
-      version: 1,
-      perfil: "safe_16",
-      actualizado: today,
-    },
-    {
-      id: generateId(),
-      nombre: "banca-digital",
-      cuenta: "",
-      version: 1,
-      perfil: "alnum_12",
-      actualizado: today,
-    },
-    {
-      id: generateId(),
-      nombre: "redes-sociales",
-      cuenta: "",
-      version: 1,
-      perfil: "safe_16",
-      actualizado: today,
-    },
+  const topTen: Array<{ nombre: string; perfil: ProfileId }> = [
+    { nombre: "google", perfil: "safe_16" },
+    { nombre: "whatsapp", perfil: "custom_6_d" },
+    { nombre: "facebook", perfil: "safe_16" },
+    { nombre: "instagram", perfil: "safe_16" },
+    { nombre: "tiktok", perfil: "safe_16" },
+    { nombre: "netflix", perfil: "safe_16" },
+    { nombre: "banca-digital", perfil: "alnum_12" },
+    { nombre: "tarjeta-debito", perfil: "custom_4_d" },
+    { nombre: "microsoft", perfil: "safe_16" },
+    { nombre: "github", perfil: "safe_16" },
   ];
+  return topTen.map((item) => ({
+    id: generateId(),
+    nombre: item.nombre,
+    cuenta: "",
+    version: 1,
+    perfil: item.perfil,
+    actualizado: today,
+  }));
 }
 
 export function defaultVaultState(): VaultStorageSchema {
