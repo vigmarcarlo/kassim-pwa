@@ -1,4 +1,4 @@
-const CACHE_NAME = "kassim-pwa-v1.0.0";
+const CACHE_NAME = "kassim-pwa-v1.2.0";
 const ASSETS = [
   "./",
   "./index.html",
@@ -34,3 +34,4 @@ self.addEventListener("fetch", (event) => {
     caches.match(event.request).then((cached) => cached || fetch(event.request))
   );
 });
+

@@ -130,3 +130,4 @@ Se excluyen `0`, `O`, `1`, `l`, `I`:
 ## 7. Vectores de Prueba Oficiales
 
 Los vectores de verificación normativa se encuentran en `spec/test_vectors.json` y deben ser validados automáticamente por la suite de pruebas tanto de Python (`cli/kassim_cli.py`) como de la PWA (`pwa/`).
+

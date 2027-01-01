@@ -43,3 +43,4 @@ function dirSize(dir) {
 const totalBytes = dirSize(distDir);
 console.log(`Build completado en dist/ (${tsFiles.length} módulos TS compilados).`);
 console.log(`Tamaño total del sitio estático: ${(totalBytes / 1024).toFixed(2)} KB`);
+

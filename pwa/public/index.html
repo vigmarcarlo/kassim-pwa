@@ -10,144 +10,291 @@
   <meta name="theme-color" content="#09090B" />
   <meta
     name="description"
-    content="Kassim PWA — Generador determinístico de contraseñas Zero-Backend y Offline-First basado en patrón cromático y ritmo."
+    content="Kassim — Gestor determinístico de contraseñas Zero-Backend y Offline-First, simple como Google Authenticator."
   />
-  <title>Kassim — Generador Determinístico Zero-Backend</title>
+  <title>Kassim</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <img src="./icon.svg" alt="Kassim" class="brand-icon" width="28" height="28" />
-      <div>
+  <div class="app-shell">
+    <!-- Barra superior limpia -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon.svg" alt="Kassim" width="26" height="26" />
         <h1>KASSIM</h1>
-        <p class="subtitle">Kassim-Spec v1.0 · Zero-Backend · Offline-First</p>
       </div>
-    </div>
-    <div class="topbar-actions">
-      <span class="badge-offline" title="CSP connect-src 'none': sin conexiones salientes">
-        CSP: 0 Red
-      </span>
-      <button id="theme-btn" type="button" class="btn btn-secondary">Tema claro</button>
-    </div>
-  </header>
-
-  <main class="layout">
-    <!-- Panel izquierdo: Generación rápida + Matriz cromática -->
-    <section class="panel generator-panel">
-      <div class="panel-header">
-        <h2>Generador Determinístico</h2>
-        <button id="save-quick-btn" type="button" class="btn btn-secondary btn-sm">
-          Guardar en catálogo
+      <div class="topbar-right">
+        <span id="session-pill" class="session-pill" hidden title="Identicon de tu patrón y tiempo de sesión">
+          <span id="identicon-text">◆ ----</span>
+          <span class="dot">·</span>
+          <span id="session-timer">02:00</span>
+        </span>
+        <button id="settings-btn" type="button" class="icon-btn" title="Ajustes y Respaldo" aria-label="Ajustes">
+          ⚙
+          <span id="dirty-dot" class="dirty-dot" hidden></span>
+        </button>
+        <button id="lock-btn" type="button" class="icon-btn" hidden title="Bloquear bóveda" aria-label="Bloquear">
+          🔒
         </button>
       </div>
+    </header>
 
-      <div class="form-grid">
-        <label class="field">
-          <span>Servicio *</span>
-          <input id="service-input" type="text" placeholder="ej. github, gmail, banca" autocomplete="off" />
-        </label>
-        <label class="field">
-          <span>Usuario / Email (opcional)</span>
-          <input id="account-input" type="text" placeholder="ej. usuario@ejemplo.com" autocomplete="off" />
-        </label>
+    <!-- VISTA 1 y 2: Registro / Desbloqueo / Derivación Rápida (Matriz única) -->
+    <main id="auth-view" class="view auth-view">
+      <div class="auth-header">
+        <h2 id="auth-title">Desbloquea Kassim</h2>
+        <p id="auth-subtitle" class="subtitle">Traza tu patrón con tu ritmo habitual</p>
       </div>
 
-      <div class="form-grid form-grid-3">
-        <label class="field">
-          <span>Perfil</span>
-          <select id="profile-select">
-            <option value="safe_16" selected>Reforzada (16)</option>
-            <option value="safe_32">Avanzada (32)</option>
-            <option value="safe_64">Blindada (64)</option>
-            <option value="alnum_12">Alfanumérica (12)</option>
-            <option value="alnum_8">Legacy (8)</option>
-          </select>
-        </label>
-        <label class="field">
-          <span>Versión</span>
-          <input id="version-input" type="number" min="1" step="1" value="1" />
-        </label>
-        <label class="field">
-          <span>KDF</span>
-          <select id="kdf-select">
-            <option value="v1-pbkdf2-600k" selected>PBKDF2 600k (OWASP)</option>
-            <option value="v1-pbkdf2-100k">PBKDF2 100k (Rápido)</option>
-          </select>
-        </label>
+      <!-- Campos solo visibles en Modo Derivación Rápida -->
+      <div id="quick-fields" class="quick-fields" hidden>
+        <input id="quick-service" type="text" placeholder="Servicio (ej. github, gmail)" autocomplete="off" />
+        <input id="quick-account" type="text" placeholder="Usuario / Email (opcional)" autocomplete="off" />
+        <details class="advanced-box">
+          <summary>Opciones</summary>
+          <div class="advanced-grid">
+            <label class="field">
+              <span>Perfil</span>
+              <select id="quick-profile">
+                <option value="safe_16" selected>Reforzada (16)</option>
+                <option value="safe_32">Avanzada (32)</option>
+                <option value="safe_64">Blindada (64)</option>
+                <option value="alnum_12">Alfanumérica (12)</option>
+                <option value="alnum_8">Legacy (8)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Versión</span>
+              <input id="quick-version" type="number" min="1" step="1" value="1" />
+            </label>
+          </div>
+        </details>
       </div>
 
-      <label class="toggle-row">
-        <input id="rhythm-toggle" type="checkbox" checked />
-        <span>Incluir factor de ritmo temporal (R &lt; 3s · N 3–6s · L &gt; 6s)</span>
-      </label>
+      <!-- Barra de calibración (solo visible en Modo Práctica durante registro) -->
+      <div id="practice-bar" class="practice-bar" hidden>
+        <div class="practice-zones">
+          <span id="zone-r">Rápido &lt;3s</span>
+          <span id="zone-n">Normal 3–6s</span>
+          <span id="zone-l">Lento &gt;6s</span>
+        </div>
+        <div class="practice-track"><div id="practice-fill" class="practice-fill"></div></div>
+      </div>
 
       <div id="matrix-box" class="matrix-box">
         <canvas id="matrix-canvas" aria-label="Matriz cromática 3 por 3"></canvas>
       </div>
-      <p id="matrix-status" class="matrix-status">
-        Traza tu patrón (mín. 3 nodos) o usa el teclado 1–9 + Enter
-      </p>
 
-      <div class="kbd-controls">
-        <button id="kbd-submit-btn" type="button" class="btn btn-primary btn-sm">
-          Derivar (Enter)
-        </button>
-        <button id="kbd-clear-btn" type="button" class="btn btn-secondary btn-sm">
-          Limpiar trazo (Esc)
-        </button>
+      <p id="matrix-status" class="matrix-status">Traza al menos 3 nodos</p>
+
+      <div id="kbd-bar" class="kbd-bar" hidden>
+        <button id="kbd-submit-btn" type="button" class="btn btn-primary btn-sm">Confirmar (Enter)</button>
+        <button id="kbd-clear-btn" type="button" class="btn btn-ghost btn-sm">Limpiar (Esc)</button>
       </div>
 
-      <div id="result-card" class="result-card" hidden>
-        <div class="result-top">
-          <span id="fingerprint-badge" class="fingerprint" title="Huella visual SHA-256(DK) para verificar patrón y ritmo">
-            FP: ----
-          </span>
-          <div class="result-actions">
-            <button id="toggle-reveal-btn" type="button" class="btn btn-secondary btn-sm">Mostrar</button>
-            <button id="copy-btn" type="button" class="btn btn-primary btn-sm">Copiar</button>
-            <button id="clear-result-btn" type="button" class="btn btn-secondary btn-sm">Purgar</button>
-          </div>
+      <div class="auth-links">
+        <button id="practice-toggle-btn" type="button" class="link-btn" hidden>Practicar ritmo</button>
+        <button id="reg-import-btn" type="button" class="link-btn" hidden>Importar respaldo JSON</button>
+        <button id="quick-mode-btn" type="button" class="link-btn" hidden>Derivación rápida</button>
+        <button id="back-unlock-btn" type="button" class="link-btn" hidden>Volver al desbloqueo</button>
+        <button id="auth-reset-btn" type="button" class="link-btn danger-link" hidden>Restablecer</button>
+      </div>
+    </main>
+
+    <!-- VISTA 3: Bóveda estilo Google Authenticator -->
+    <main id="vault-view" class="view vault-view" hidden>
+      <div class="search-wrap">
+        <input id="search-input" type="search" class="search-input" placeholder="Buscar cuenta..." />
+      </div>
+
+      <div id="vault-list" class="vault-list" role="list"></div>
+
+      <button id="fab-add" type="button" class="fab" title="Agregar cuenta" aria-label="Agregar cuenta">
+        +
+      </button>
+    </main>
+
+    <!-- Barra inferior discreta al copiar una clave -->
+    <div id="copy-bar" class="copy-bar" hidden>
+      <div class="copy-bar-info">
+        <div class="copy-bar-title">
+          <strong id="copy-bar-service">github</strong>
+          <span id="copy-bar-timer" class="copy-bar-timer">45s</span>
         </div>
-        <output id="password-display" class="password-output"></output>
-        <p id="clipboard-notice" class="clipboard-notice"></p>
+        <output id="copy-bar-secret" class="copy-bar-secret">••••••••••••••••</output>
       </div>
-    </section>
+      <div class="copy-bar-actions">
+        <button id="copy-bar-reveal" type="button" class="btn btn-ghost btn-sm">Ver</button>
+        <button id="copy-bar-user" type="button" class="btn btn-ghost btn-sm" hidden>Usuario</button>
+        <button id="copy-bar-close" type="button" class="icon-btn" title="Limpiar" aria-label="Limpiar">×</button>
+      </div>
+    </div>
+  </div>
 
-    <!-- Panel derecho: Catálogo local de metadatos públicos -->
-    <aside class="panel vault-panel">
-      <div class="panel-header">
-        <h2>Catálogo Local</h2>
-        <div class="vault-io">
-          <button id="export-btn" type="button" class="btn btn-secondary btn-sm">Exportar JSON</button>
-          <button id="import-btn" type="button" class="btn btn-secondary btn-sm">Importar JSON</button>
-          <input id="import-input" type="file" accept="application/json,.json" hidden />
+  <!-- MODAL: Crear / Editar Cuenta (2 campos + Opciones colapsadas) -->
+  <dialog id="account-dialog" class="modal">
+    <form id="account-form" class="modal-body" method="dialog">
+      <div class="modal-header">
+        <h3 id="account-modal-title">Nueva cuenta</h3>
+        <button type="button" class="icon-btn" data-close="account-dialog">×</button>
+      </div>
+      <label class="field">
+        <span>Servicio *</span>
+        <input id="acc-service" type="text" required placeholder="ej. github, gmail, banco" autocomplete="off" />
+      </label>
+      <label class="field">
+        <span>Usuario / Email (opcional)</span>
+        <input id="acc-user" type="text" placeholder="ej. usuario@ejemplo.com" autocomplete="off" />
+      </label>
+      <details id="acc-advanced" class="advanced-box">
+        <summary>Opciones de cuenta</summary>
+        <div class="advanced-grid">
+          <label class="field">
+            <span>Nivel de seguridad</span>
+            <select id="acc-profile">
+              <option value="safe_16">Reforzada (16)</option>
+              <option value="safe_32">Avanzada (32)</option>
+              <option value="safe_64">Blindada (64)</option>
+              <option value="alnum_12">Alfanumérica (12)</option>
+              <option value="alnum_8">Legacy (8)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Versión</span>
+            <input id="acc-version" type="number" min="1" step="1" value="1" />
+          </label>
         </div>
+      </details>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close="account-dialog">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: Asistente de Rotación (v1 -> v2) -->
+  <dialog id="rotate-dialog" class="modal">
+    <div class="modal-body">
+      <div class="modal-header">
+        <h3 id="rotate-title">Rotar contraseña</h3>
+        <button type="button" class="icon-btn" data-close="rotate-dialog">×</button>
+      </div>
+      <p id="rotate-desc" class="muted-left">
+        Copia primero tu clave actual y luego la nueva para cambiarla en el sitio web.
+      </p>
+      <div class="rotate-steps">
+        <button id="rotate-copy-old" type="button" class="btn btn-ghost full-btn">1. Copiar actual</button>
+        <button id="rotate-copy-new" type="button" class="btn btn-ghost full-btn">2. Copiar nueva</button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close="rotate-dialog">Cancelar</button>
+        <button id="rotate-confirm" type="button" class="btn btn-primary">Confirmar cambio</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Ajustes y Respaldo Multidispositivo (JSON) -->
+  <dialog id="settings-dialog" class="modal">
+    <div class="modal-body">
+      <div class="modal-header">
+        <h3>Ajustes y Respaldo</h3>
+        <button type="button" class="icon-btn" data-close="settings-dialog">×</button>
       </div>
 
-      <p class="vault-hint">
-        Solo guarda metadatos públicos (servicio, usuario, versión y perfil) en este navegador.
-        Ningún patrón ni contraseña se persiste jamás.
+      <section class="settings-group">
+        <h4>Multidispositivo (Metadatos JSON)</h4>
+        <p id="backup-status" class="muted-left">
+          Exporta o importa tu lista de cuentas entre dispositivos. Nunca incluye secretos.
+        </p>
+        <div class="row-2">
+          <button id="export-btn" type="button" class="btn btn-primary">Exportar JSON</button>
+          <button id="import-btn" type="button" class="btn btn-ghost">Importar JSON</button>
+        </div>
+      </section>
+
+      <section class="settings-group">
+        <h4>Preferencias</h4>
+        <div class="advanced-grid">
+          <label class="field">
+            <span>Tema</span>
+            <select id="set-theme">
+              <option value="dark">Oscuro</option>
+              <option value="light">Claro</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Teclado (PC)</span>
+            <select id="set-numpad">
+              <option value="standard">Estándar (1-2-3 arriba)</option>
+              <option value="numpad">Numpad (7-8-9 arriba)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Auto-bloqueo</span>
+            <select id="set-session">
+              <option value="60">1 minuto</option>
+              <option value="120">2 minutos</option>
+              <option value="300">5 minutos</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Limpiar portapapeles</span>
+            <select id="set-clipboard">
+              <option value="30">30 segundos</option>
+              <option value="45">45 segundos</option>
+              <option value="60">60 segundos</option>
+            </select>
+          </label>
+          <label class="field full-span">
+            <span>Derivación criptográfica</span>
+            <select id="set-kdf">
+              <option value="v1-pbkdf2-600k">PBKDF2 600k (OWASP · Recomendado)</option>
+              <option value="v1-pbkdf2-100k">PBKDF2 100k (Más rápido)</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="settings-group danger-zone">
+        <button id="open-reset-btn" type="button" class="btn btn-danger full-btn">
+          Restablecer aplicación
+        </button>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Restablecimiento de Emergencia -->
+  <dialog id="reset-dialog" class="modal">
+    <div class="modal-body">
+      <div class="modal-header">
+        <h3>Restablecer aplicación</h3>
+        <button type="button" class="icon-btn" data-close="reset-dialog">×</button>
+      </div>
+      <p class="muted-left">
+        Kassim no guarda ni puede recuperar tu patrón. Esta acción borrará el catálogo local y el verificador.
       </p>
+      <button id="reset-export-btn" type="button" class="btn btn-ghost full-btn">
+        Exportar respaldo JSON antes de borrar
+      </button>
+      <label class="field">
+        <span>Escribe <strong>ELIMINAR</strong> para confirmar</span>
+        <input id="reset-confirm-input" type="text" placeholder="ELIMINAR" autocomplete="off" />
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close="reset-dialog">Cancelar</button>
+        <button id="reset-confirm-btn" type="button" class="btn btn-danger" disabled>Borrar todo</button>
+      </div>
+    </div>
+  </dialog>
 
-      <input
-        id="search-input"
-        type="search"
-        class="search-input"
-        placeholder="Buscar servicio o categoría..."
-      />
+  <input id="import-input" type="file" accept="application/json,.json" hidden />
 
-      <div id="vault-list" class="vault-list"></div>
-    </aside>
-  </main>
-
-  <footer class="footer">
-    <span>Kassim Open-Source (MIT) · Cero servidores · Cero telemetría</span>
-  </footer>
-
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toast-msg"></span>
+    <button id="toast-undo" type="button" class="toast-undo" hidden>Deshacer</button>
+  </div>
 
   <script type="module" src="./js/app.js"></script>
 </body>

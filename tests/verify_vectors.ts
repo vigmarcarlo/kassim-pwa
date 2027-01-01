@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { deriveCredential, type DeriveInput } from "../pwa/src/crypto.ts";
+import {
+  createLocalVerifier,
+  deriveCredential,
+  EphemeralSession,
+  verifyLocalPattern,
+  type DeriveInput,
+} from "../pwa/src/crypto.ts";
 
 interface TestVector {
   name: string;
@@ -40,4 +46,36 @@ for (let i = 0; i < data.vectors.length; i++) {
   console.log(`[PASS] Vector #${i + 1}: ${vec.name} (fp=${got.fingerprint})`);
 }
 
-console.log(`\nParidad 100% verificada: ${passed}/${data.vectors.length} vectores coinciden bit a bit con Python.`);
+// Prueba adicional: Verificador local PBKDF2-600k + Ritmo obligatorio + Sesión efímera en RAM
+const verifier = await createLocalVerifier([1, 5, 9, 6], "N");
+const okExact = await verifyLocalPattern([1, 5, 9, 6], "N", verifier);
+const failRhythm = await verifyLocalPattern([1, 5, 9, 6], "R", verifier);
+const failPath = await verifyLocalPattern([1, 5, 9, 3], "N", verifier);
+
+if (!okExact || failRhythm || failPath) {
+  console.error("[FAIL] Verificador local falló validación de patrón+ritmo.");
+  process.exit(1);
+}
+console.log(`[PASS] Verificador local PBKDF2-600k + Identicon (${verifier.identicon})`);
+
+const session = new EphemeralSession();
+session.open([1, 5, 9, 6], "N", verifier.identicon);
+const derivedViaSession = await session.deriveForAccount({
+  service: "github",
+  account: "vigmar@example.com",
+  version: 1,
+  profile: "safe_16",
+  kdf: "v1-pbkdf2-600k",
+});
+if (derivedViaSession.password !== data.vectors[0].expected.password) {
+  console.error("[FAIL] EphemeralSession no coincide con el vector #1.");
+  process.exit(1);
+}
+session.purge();
+if (session.isActive()) {
+  console.error("[FAIL] EphemeralSession no se purgó correctamente.");
+  process.exit(1);
+}
+console.log("[PASS] Sesión efímera en RAM y purga verificadas.");
+
+console.log(`\nParidad 100% verificada: ${passed}/${data.vectors.length} vectores + sesión local OK.`);

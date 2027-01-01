@@ -1,6 +1,6 @@
 /**
  * Matriz Cromática 3×3 en HTML5 Canvas.
- * Soporta gestos táctiles, arrastre con ratón y entrada rápida por teclado numérico (1-9).
+ * Soporta gestos táctiles, arrastre con ratón y teclado numérico (Estándar o Numpad).
  * Implementa camuflaje cromático al primer toque y pulso discreto de ritmo (3s / 6s).
  */
 
@@ -13,9 +13,9 @@ export interface MatrixCallbacks {
   onComplete: (capture: PatternCapture) => void;
   onProgress?: (nodeCount: number) => void;
   onRhythmPulse?: (tier: 1 | 2) => void;
+  onElapsed?: (elapsedMs: number) => void;
 }
 
-// Paleta cromática original de la tesis Kassim
 export const RESEARCH_COLORS = [
   "#F44336", // 1: Rojo
   "#FF9800", // 2: Naranja
@@ -27,6 +27,19 @@ export const RESEARCH_COLORS = [
   "#E91E63", // 8: Magenta
   "#9E9E9E", // 9: Gris
 ] as const;
+
+// Mapeo de tecla física -> nodo canónico (1..9, arriba-izquierda a abajo-derecha)
+const NUMPAD_KEY_TO_NODE: Record<number, number> = {
+  7: 1, 8: 2, 9: 3,
+  4: 4, 5: 5, 6: 6,
+  1: 7, 2: 8, 3: 9,
+};
+
+const NODE_TO_NUMPAD_LABEL: Record<number, string> = {
+  1: "7", 2: "8", 3: "9",
+  4: "4", 5: "5", 6: "6",
+  7: "1", 8: "2", 9: "3",
+};
 
 interface Point {
   x: number;
@@ -46,7 +59,9 @@ export class ChromaticMatrix {
   private isDragging = false;
   private pointerPos: Point | null = null;
   private pulseTimers: number[] = [];
+  private elapsedTimer: number | null = null;
   private keyboardActive = false;
+  private numpadLayout: "standard" | "numpad" = "standard";
 
   constructor(canvas: HTMLCanvasElement, callbacks: MatrixCallbacks) {
     this.canvas = canvas;
@@ -62,9 +77,14 @@ export class ChromaticMatrix {
     this.draw();
   }
 
+  public setNumpadLayout(layout: "standard" | "numpad"): void {
+    this.numpadLayout = layout;
+    this.draw();
+  }
+
   public resize(): void {
     const rect = this.canvas.getBoundingClientRect();
-    const size = Math.max(240, Math.min(rect.width || 320, 380));
+    const size = Math.max(240, Math.min(rect.width || 300, 340));
     const dpr = window.devicePixelRatio || 1;
     this.canvas.width = Math.round(size * dpr);
     this.canvas.height = Math.round(size * dpr);
@@ -72,8 +92,8 @@ export class ChromaticMatrix {
 
     const pad = size * 0.17;
     const step = (size - pad * 2) / 2;
-    this.nodeRadius = Math.max(20, Math.min(28, size * 0.08));
-    this.hitRadius = Math.max(38, this.nodeRadius * 1.45);
+    this.nodeRadius = Math.max(20, Math.min(27, size * 0.082));
+    this.hitRadius = Math.max(38, this.nodeRadius * 1.48);
 
     this.nodes = [];
     for (let row = 0; row < 3; row++) {
@@ -90,8 +110,9 @@ export class ChromaticMatrix {
     this.isDragging = false;
     this.pointerPos = null;
     this.keyboardActive = false;
-    this.clearPulseTimers();
+    this.clearTimers();
     this.callbacks.onProgress?.(0);
+    this.callbacks.onElapsed?.(0);
     this.draw();
   }
 
@@ -103,25 +124,31 @@ export class ChromaticMatrix {
     this.callbacks.onComplete({ pattern: captured, durationMs });
   }
 
-  public addNodeFromKeyboard(nodeIndex1to9: number): void {
-    if (nodeIndex1to9 < 1 || nodeIndex1to9 > 9) return;
+  public addNodeFromKeyboard(keyDigit1to9: number): void {
+    if (keyDigit1to9 < 1 || keyDigit1to9 > 9) return;
+    const canonicalNode =
+      this.numpadLayout === "numpad" ? NUMPAD_KEY_TO_NODE[keyDigit1to9] : keyDigit1to9;
     this.keyboardActive = true;
-    this.pushNode(nodeIndex1to9);
+    this.pushNode(canonicalNode);
   }
 
   public hasActiveKeyboardSequence(): boolean {
     return this.keyboardActive && this.sequence.length > 0;
   }
 
-  private clearPulseTimers(): void {
+  private clearTimers(): void {
     for (const id of this.pulseTimers) {
       window.clearTimeout(id);
     }
     this.pulseTimers = [];
+    if (this.elapsedTimer !== null) {
+      window.clearInterval(this.elapsedTimer);
+      this.elapsedTimer = null;
+    }
   }
 
   private startRhythmTimers(): void {
-    this.clearPulseTimers();
+    this.clearTimers();
     const t1 = window.setTimeout(() => {
       if (this.sequence.length > 0) {
         if (navigator.vibrate) navigator.vibrate(18);
@@ -135,6 +162,14 @@ export class ChromaticMatrix {
       }
     }, 6000);
     this.pulseTimers.push(t1, t2);
+
+    if (this.callbacks.onElapsed) {
+      this.elapsedTimer = window.setInterval(() => {
+        if (this.startTime > 0) {
+          this.callbacks.onElapsed?.(Math.round(performance.now() - this.startTime));
+        }
+      }, 100);
+    }
   }
 
   private pushNode(node1to9: number): void {
@@ -210,7 +245,7 @@ export class ChromaticMatrix {
         window.setTimeout(() => {
           this.reset();
           this.callbacks.onComplete({ pattern: captured, durationMs });
-        }, 160);
+        }, 140);
       } else {
         this.reset();
       }
@@ -223,7 +258,7 @@ export class ChromaticMatrix {
 
   public draw(): void {
     const rect = this.canvas.getBoundingClientRect();
-    const size = Math.max(240, Math.min(rect.width || 320, 380));
+    const size = Math.max(240, Math.min(rect.width || 300, 340));
     const ctx = this.ctx;
     ctx.clearRect(0, 0, size, size);
 
@@ -231,7 +266,6 @@ export class ChromaticMatrix {
     const activeColor =
       this.sequence.length > 0 ? RESEARCH_COLORS[this.sequence[0] - 1] : null;
 
-    // Trazo sutil entre nodos (baja opacidad para resistir observación lateral)
     if (this.sequence.length >= 2) {
       ctx.save();
       ctx.strokeStyle = activeColor ?? "#E2B85C";
@@ -249,7 +283,6 @@ export class ChromaticMatrix {
       ctx.restore();
     }
 
-    // Línea de arrastre actual
     if (this.isDragging && this.sequence.length > 0 && this.pointerPos) {
       const last = this.nodes[this.sequence[this.sequence.length - 1] - 1];
       ctx.save();
@@ -263,7 +296,6 @@ export class ChromaticMatrix {
       ctx.restore();
     }
 
-    // Nodos 1..9
     for (let i = 0; i < this.nodes.length; i++) {
       const nodeNum = i + 1;
       const pt = this.nodes[i];
@@ -290,14 +322,15 @@ export class ChromaticMatrix {
           : "rgba(255,255,255,0.16)";
       ctx.stroke();
 
-      // Número sutil para referencia de teclado numérico (1-9) cuando no hay trazo activo
       if (!activeColor) {
         ctx.shadowBlur = 0;
         ctx.fillStyle = "rgba(0,0,0,0.45)";
         ctx.font = "600 11px system-ui, -apple-system, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(String(nodeNum), pt.x, pt.y);
+        const label =
+          this.numpadLayout === "numpad" ? NODE_TO_NUMPAD_LABEL[nodeNum] : String(nodeNum);
+        ctx.fillText(label, pt.x, pt.y);
       }
       ctx.restore();
     }
