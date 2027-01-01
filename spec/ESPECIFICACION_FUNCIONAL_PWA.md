@@ -25,12 +25,11 @@ Kassim existe para ofrecer **facilidad diaria sin esfuerzo mental** en cualquier
 flowchart TD
     START["Inicio de Kassim PWA"] --> CHECK{"¿Instalación configurada?"}
     CHECK -- "No (Primer uso)" --> REG["1. Registro de Patrón + Ritmo<br/>(Práctica opcional + Confirmación x2)"]
-    CHECK -- "Sí" --> UNLOCK["2. Desbloqueo (1 trazo)<br/>(Matriz 3x3 + Acceso Rápido)"]
+    CHECK -- "Sí" --> UNLOCK["2. Desbloqueo (1 trazo)<br/>(Matriz 3x3)"]
 
     REG -- "Confirmado" --> VAULT["3. Bóveda (Estilo Authenticator)<br/>Buscador + Lista compacta + Botón +"]
     UNLOCK -- "Válido" --> VAULT
-    UNLOCK -- "Uso puntual" --> QUICK["6. Derivación Rápida (Sin guardar)"]
-    UNLOCK -- "Olvidé mi patrón" --> RESET["7. Restablecer ('ELIMINAR')"]
+    UNLOCK -- "Olvidé mi patrón" --> RESET["6. Restablecer ('ELIMINAR')"]
 
     VAULT -- "1 toque en cuenta" --> COPY["Copia directa + Barra inferior<br/>(Ver / Autolimpieza 45s)"]
     VAULT -- "Botón + o Editar" --> FORM["4. Modal Cuenta (2 campos + Opciones)"]
@@ -73,10 +72,7 @@ flowchart TD
   - Versión (`1` por defecto).
 * **Regla de integridad:** Cada cuenta tiene un `id` (UUID v4). Editar actualiza solo ese `id`; crear siempre genera un `id` nuevo.
 
-### 3.5. Derivación Rápida (*Stateless*)
-* Accesible desde la pantalla de desbloqueo para obtener una contraseña puntual en un dispositivo ajeno sin guardar nada en el navegador.
-
-### 3.6. Ajustes, Respaldo JSON y Restablecimiento
+### 3.5. Ajustes, Respaldo JSON y Restablecimiento
 * **Multidispositivo (Importar / Exportar JSON):**
   - `Exportar metadatos (.json)` en 1 clic (solo `settings` y `accounts`, nunca el `verifier` ni secretos). Reinicia el contador de cambios sin respaldar.
   - `Importar metadatos (.json)` fusionando cuentas por `id` o `nombre+cuenta` sin borrar las existentes.

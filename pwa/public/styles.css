@@ -148,15 +148,6 @@ body {
   color: var(--text-muted);
 }
 
-.quick-fields {
-  width: 100%;
-  max-width: 340px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.quick-fields input,
 .field input,
 .field select,
 .search-input {
@@ -169,7 +160,6 @@ body {
   font-size: 0.92rem;
 }
 
-.quick-fields input:focus,
 .field input:focus,
 .field select:focus,
 .search-input:focus {

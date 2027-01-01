@@ -7,7 +7,6 @@
 
 import {
   createLocalVerifier,
-  deriveCredential,
   EphemeralSession,
   isBorderlineDuration,
   rhythmFromDuration,
@@ -29,7 +28,7 @@ import {
   type VaultStorageSchema,
 } from "./storage.js";
 
-type AuthMode = "register" | "unlock" | "quick";
+type AuthMode = "register" | "unlock";
 
 function qs<T extends HTMLElement>(selector: string): T {
   const el = document.querySelector<T>(selector);
@@ -84,11 +83,6 @@ class KassimApp {
   private readonly vaultView = qs<HTMLElement>("#vault-view");
   private readonly authTitle = qs<HTMLHeadingElement>("#auth-title");
   private readonly authSubtitle = qs<HTMLParagraphElement>("#auth-subtitle");
-  private readonly quickFields = qs<HTMLDivElement>("#quick-fields");
-  private readonly quickService = qs<HTMLInputElement>("#quick-service");
-  private readonly quickAccount = qs<HTMLInputElement>("#quick-account");
-  private readonly quickProfile = qs<HTMLSelectElement>("#quick-profile");
-  private readonly quickVersion = qs<HTMLInputElement>("#quick-version");
   private readonly practiceBar = qs<HTMLDivElement>("#practice-bar");
   private readonly practiceFill = qs<HTMLDivElement>("#practice-fill");
   private readonly zoneR = qs<HTMLSpanElement>("#zone-r");
@@ -102,8 +96,6 @@ class KassimApp {
 
   private readonly practiceToggleBtn = qs<HTMLButtonElement>("#practice-toggle-btn");
   private readonly regImportBtn = qs<HTMLButtonElement>("#reg-import-btn");
-  private readonly quickModeBtn = qs<HTMLButtonElement>("#quick-mode-btn");
-  private readonly backUnlockBtn = qs<HTMLButtonElement>("#back-unlock-btn");
   private readonly authResetBtn = qs<HTMLButtonElement>("#auth-reset-btn");
 
   private readonly sessionPill = qs<HTMLSpanElement>("#session-pill");
@@ -213,10 +205,6 @@ class KassimApp {
     });
 
     this.regImportBtn.addEventListener("click", () => this.importInput.click());
-    this.quickModeBtn.addEventListener("click", () => this.enterAuthView("quick"));
-    this.backUnlockBtn.addEventListener("click", () =>
-      this.enterAuthView(this.vault.verifier ? "unlock" : "register")
-    );
     this.authResetBtn.addEventListener("click", () => this.openResetDialog());
 
     this.lockBtn.addEventListener("click", () => this.lockSession("Bóveda bloqueada."));
@@ -357,22 +345,16 @@ class KassimApp {
     this.sessionPill.hidden = true;
     this.lockBtn.hidden = true;
 
-    this.quickFields.hidden = mode !== "quick";
     this.practiceToggleBtn.hidden = mode !== "register";
     this.regImportBtn.hidden = mode !== "register";
-    this.quickModeBtn.hidden = mode !== "unlock";
-    this.backUnlockBtn.hidden = mode !== "quick";
     this.authResetBtn.hidden = mode !== "unlock";
 
     if (mode === "register") {
       this.authTitle.textContent = "Crea tu patrón maestro";
       this.authSubtitle.textContent = "Tu dibujo y tu velocidad son tu llave. Nada secreto se guarda.";
-    } else if (mode === "unlock") {
+    } else {
       this.authTitle.textContent = "Desbloquea Kassim";
       this.authSubtitle.textContent = "Traza tu patrón con tu ritmo habitual";
-    } else {
-      this.authTitle.textContent = "Derivación rápida";
-      this.authSubtitle.textContent = "Genera una clave al vuelo sin guardar nada";
     }
 
     this.resetMatrixHint();
@@ -427,10 +409,8 @@ class KassimApp {
 
     if (this.authMode === "register") {
       await this.handleRegisterStep(capture.pattern, rhythm);
-    } else if (this.authMode === "unlock") {
-      await this.handleUnlock(capture.pattern, rhythm, capture.durationMs);
     } else {
-      await this.handleQuickDerive(capture.pattern, rhythm);
+      await this.handleUnlock(capture.pattern, rhythm, capture.durationMs);
     }
   }
 
@@ -507,35 +487,6 @@ class KassimApp {
         err instanceof Error ? err.message : "Error al verificar el patrón.",
         true
       );
-    } finally {
-      this.isBusy = false;
-    }
-  }
-
-  private async handleQuickDerive(pattern: number[], rhythm: RhythmBucket): Promise<void> {
-    const service = this.quickService.value.trim().toLowerCase();
-    if (!service) {
-      this.showToast("Escribe el nombre del servicio primero.", true);
-      this.quickService.focus();
-      return;
-    }
-
-    this.isBusy = true;
-    this.matrixStatus.textContent = "Derivando clave...";
-    try {
-      const result = await deriveCredential({
-        pattern,
-        rhythm,
-        service,
-        account: this.quickAccount.value,
-        version: Math.max(1, parseInt(this.quickVersion.value, 10) || 1),
-        profile: this.quickProfile.value as ProfileId,
-        kdf: this.vault.settings.kdf_default,
-      });
-      await this.presentCopiedSecret(service, this.quickAccount.value.trim(), result.password);
-      this.resetMatrixHint();
-    } catch (err) {
-      this.showToast(err instanceof Error ? err.message : "Error al derivar", true);
     } finally {
       this.isBusy = false;
     }

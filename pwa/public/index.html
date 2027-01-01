@@ -41,36 +41,11 @@
       </div>
     </header>
 
-    <!-- VISTA 1 y 2: Registro / Desbloqueo / Derivación Rápida (Matriz única) -->
+    <!-- VISTA 1 y 2: Registro / Desbloqueo (Matriz única) -->
     <main id="auth-view" class="view auth-view">
       <div class="auth-header">
         <h2 id="auth-title">Desbloquea Kassim</h2>
         <p id="auth-subtitle" class="subtitle">Traza tu patrón con tu ritmo habitual</p>
-      </div>
-
-      <!-- Campos solo visibles en Modo Derivación Rápida -->
-      <div id="quick-fields" class="quick-fields" hidden>
-        <input id="quick-service" type="text" placeholder="Servicio (ej. github, gmail)" autocomplete="off" />
-        <input id="quick-account" type="text" placeholder="Usuario / Email (opcional)" autocomplete="off" />
-        <details class="advanced-box">
-          <summary>Opciones</summary>
-          <div class="advanced-grid">
-            <label class="field">
-              <span>Perfil</span>
-              <select id="quick-profile">
-                <option value="safe_16" selected>Reforzada (16)</option>
-                <option value="safe_32">Avanzada (32)</option>
-                <option value="safe_64">Blindada (64)</option>
-                <option value="alnum_12">Alfanumérica (12)</option>
-                <option value="alnum_8">Legacy (8)</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Versión</span>
-              <input id="quick-version" type="number" min="1" step="1" value="1" />
-            </label>
-          </div>
-        </details>
       </div>
 
       <!-- Barra de calibración (solo visible en Modo Práctica durante registro) -->
@@ -97,8 +72,6 @@
       <div class="auth-links">
         <button id="practice-toggle-btn" type="button" class="link-btn" hidden>Practicar ritmo</button>
         <button id="reg-import-btn" type="button" class="link-btn" hidden>Importar respaldo JSON</button>
-        <button id="quick-mode-btn" type="button" class="link-btn" hidden>Derivación rápida</button>
-        <button id="back-unlock-btn" type="button" class="link-btn" hidden>Volver al desbloqueo</button>
         <button id="auth-reset-btn" type="button" class="link-btn danger-link" hidden>Restablecer</button>
       </div>
     </main>

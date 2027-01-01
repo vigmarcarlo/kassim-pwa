@@ -1,14 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="28" fill="#09090B"/>
-  <circle cx="34" cy="34" r="11" fill="#F44336"/>
-  <circle cx="64" cy="34" r="11" fill="#FF9800"/>
-  <circle cx="94" cy="34" r="11" fill="#FFEB3B"/>
-  <circle cx="34" cy="64" r="11" fill="#4CAF50"/>
-  <circle cx="64" cy="64" r="11" fill="#00BCD4"/>
-  <circle cx="94" cy="64" r="11" fill="#2196F3"/>
-  <circle cx="34" cy="94" r="11" fill="#9C27B0"/>
-  <circle cx="64" cy="94" r="11" fill="#E91E63"/>
-  <circle cx="94" cy="94" r="11" fill="#9E9E9E"/>
-  <path d="M34 34 L64 64 L94 94 L94 64" fill="none" stroke="#E2B85C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="gold" x1="24" y1="16" x2="104" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2D99B"/>
+      <stop offset="50%" stop-color="#DFB45A"/>
+      <stop offset="100%" stop-color="#B88935"/>
+    </linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141418"/>
+      <stop offset="100%" stop-color="#070709"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="28" fill="url(#bg)" stroke="url(#gold)" stroke-opacity="0.22" stroke-width="2"/>
+  <path
+    d="M64 28C52.954 28 44 36.954 44 48C44 55.34 47.955 61.756 53.85 65.23L46.5 92H54.5V100H73.5V92H81.5L74.15 65.23C80.045 61.756 84 55.34 84 48C84 36.954 75.046 28 64 28Z"
+    stroke="url(#gold)"
+    stroke-width="4.5"
+    stroke-linejoin="miter"
+    stroke-linecap="square"
+  />
 </svg>
-
