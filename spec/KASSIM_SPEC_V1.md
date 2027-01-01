@@ -25,7 +25,7 @@ Esta especificación define de forma exacta y determinística el protocolo de de
 | `service` | `string` | `trim().toLowerCase()`. Obligatorio (no vacío). Ej.: `"github"`. |
 | `account` | `string` | `trim().toLowerCase()`. Opcional (puede ser `""`). Ej.: `"usuario@ejemplo.com"`. |
 | `version` | `int` | Entero $\ge 1$. Por defecto `1`. |
-| `profile` | `enum` | `'safe_16'` (defecto), `'safe_32'`, `'safe_64'`, `'alnum_12'`, `'alnum_8'`. |
+| `profile` | `enum \| custom` | `'safe_16'` (defecto), `'safe_32'`, `'safe_64'`, `'alnum_12'`, `'alnum_8'`, o perfil parametrizado `'custom_<len>_<flags>'` con $4 \le \text{len} \le 64$ y `flags` subconjunto no vacío en orden canónico de `ulds` (ej. `custom_4_d`, `custom_6_d`, `custom_20_ulds`). |
 | `kdf` | `enum` | `'v1-pbkdf2-600k'` (defecto, $600\,000$ iteraciones) o `'v1-pbkdf2-100k'` ($100\,000$ iteraciones). |
 
 ---
@@ -107,23 +107,20 @@ return b % n
 ### 6.3. Alfabetos sin ambigüedad visual
 Se excluyen `0`, `O`, `1`, `l`, `I`:
 
-- `UPPER   = "ABCDEFGHJKLMNPQRSTUVWXYZ"` (24 caracteres)
-- `LOWER   = "abcdefghijkmnopqrstuvwxyz"` (25 caracteres)
-- `DIGITS  = "23456789"` (8 caracteres)
-- `SYMBOLS = "!@#$%^&*()-_=+[]{}"` (18 caracteres)
-- `SAFE_ALL  = UPPER + LOWER + DIGITS + SYMBOLS` (75 caracteres)
-- `ALNUM_ALL = UPPER + LOWER + DIGITS` (57 caracteres)
+- `UPPER       = "ABCDEFGHJKLMNPQRSTUVWXYZ"` (24 caracteres)
+- `LOWER       = "abcdefghijkmnopqrstuvwxyz"` (25 caracteres)
+- `DIGITS      = "23456789"` (8 caracteres, usados cuando hay letras)
+- `DIGITS_FULL = "0123456789"` (10 caracteres, usados cuando `flags == "d"` solo numérico)
+- `SYMBOLS     = "!@#$%^&*()-_=+[]{}"` (18 caracteres)
+- `SAFE_ALL    = UPPER + LOWER + DIGITS + SYMBOLS` (75 caracteres)
+- `ALNUM_ALL   = UPPER + LOWER + DIGITS` (57 caracteres)
 
 ### 6.4. Construcción y permutación Fisher-Yates
-- **Perfiles `safe_16` ($L=16$), `safe_32` ($L=32$), `safe_64` ($L=64$):**
-  1. Seleccionar 1 carácter de `UPPER`, 1 de `LOWER`, 1 de `DIGITS` y 1 de `SYMBOLS` usando `sampleUniform`.
-  2. Seleccionar los $L - 4$ caracteres restantes de `SAFE_ALL` usando `sampleUniform`.
-  3. Aplicar permutación **Fisher-Yates** de $i = L - 1$ hasta $1$:
-     `j = sampleUniform(stream, i + 1)` e intercambiar `chars[i]` con `chars[j]`.
-- **Perfiles `alnum_12` ($L=12$), `alnum_8` ($L=8$):**
-  1. Seleccionar 1 carácter de `UPPER`, 1 de `LOWER` y 1 de `DIGITS`.
-  2. Seleccionar los $L - 3$ caracteres restantes de `ALNUM_ALL`.
-  3. Aplicar Fisher-Yates con `sampleUniform`.
+Para cualquier perfil resuelto a `(L, flags)` (`safe_16` = `(16, "ulds")`, `alnum_12` = `(12, "uld")`, `custom_4_d` = `(4, "d")`, etc.):
+1. Seleccionar 1 carácter garantizado de cada conjunto activo en `flags` (en orden `u`, `l`, `d`, `s`) usando `sampleUniform`. Si `flags == "d"`, el conjunto `d` es `DIGITS_FULL`; en caso contrario es `DIGITS`.
+2. Seleccionar los $L - |\text{flags}|$ caracteres restantes de la concatenación (en orden `u`, `l`, `d`, `s`) de los conjuntos activos usando `sampleUniform`.
+3. Aplicar permutación **Fisher-Yates** de $i = L - 1$ hasta $1$:
+   `j = sampleUniform(stream, i + 1)` e intercambiar `chars[i]` con `chars[j]`.
 
 ---
 

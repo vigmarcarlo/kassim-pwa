@@ -130,12 +130,28 @@
               <option value="safe_64">Blindada (64)</option>
               <option value="alnum_12">Alfanumérica (12)</option>
               <option value="alnum_8">Legacy (8)</option>
+              <option value="custom_4_d">PIN (4 dígitos)</option>
+              <option value="custom_6_d">PIN (6 dígitos)</option>
+              <option value="__custom__">Personalizado...</option>
             </select>
           </label>
           <label class="field">
             <span>Versión</span>
             <input id="acc-version" type="number" min="1" step="1" value="1" />
           </label>
+        </div>
+
+        <div id="custom-profile-box" class="custom-profile-box" hidden>
+          <label class="field">
+            <span>Longitud (4–64)</span>
+            <input id="custom-len" type="number" min="4" max="64" step="1" value="16" />
+          </label>
+          <div class="flag-chips">
+            <label class="flag-chip"><input id="flag-u" type="checkbox" checked /><span>A–Z</span></label>
+            <label class="flag-chip"><input id="flag-l" type="checkbox" checked /><span>a–z</span></label>
+            <label class="flag-chip"><input id="flag-d" type="checkbox" checked /><span>0–9</span></label>
+            <label class="flag-chip"><input id="flag-s" type="checkbox" checked /><span>!@#</span></label>
+          </div>
         </div>
       </details>
       <div class="modal-actions">

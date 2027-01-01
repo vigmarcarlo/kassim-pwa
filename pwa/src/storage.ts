@@ -3,7 +3,7 @@
  * NUNCA almacena patrones, ritmos, claves derivadas ni contraseñas.
  */
 
-import type { KdfId, LocalVerifier, ProfileId } from "./crypto.js";
+import { isValidProfileId, type KdfId, type LocalVerifier, type ProfileId } from "./crypto.js";
 
 export interface AccountMetadata {
   id: string;
@@ -111,15 +111,7 @@ export function defaultVaultState(): VaultStorageSchema {
 }
 
 function sanitizeAccount(raw: Partial<AccountMetadata>): AccountMetadata {
-  const validProfiles = new Set<ProfileId>([
-    "safe_16",
-    "safe_32",
-    "safe_64",
-    "alnum_12",
-    "alnum_8",
-  ]);
-  const perfil: ProfileId =
-    raw.perfil && validProfiles.has(raw.perfil) ? raw.perfil : "safe_16";
+  const perfil: ProfileId = isValidProfileId(raw.perfil) ? raw.perfil : "safe_16";
   return {
     id: typeof raw.id === "string" && raw.id.trim() ? raw.id : generateId(),
     nombre: String(raw.nombre ?? "").trim().toLowerCase() || "servicio",

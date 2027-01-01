@@ -6,9 +6,12 @@
  */
 
 import {
+  buildProfileId,
   createLocalVerifier,
   EphemeralSession,
+  formatProfileBadge,
   isBorderlineDuration,
+  resolveProfile,
   rhythmFromDuration,
   verifyLocalPattern,
   type KdfId,
@@ -123,6 +126,12 @@ class KassimApp {
   private readonly accProfile = qs<HTMLSelectElement>("#acc-profile");
   private readonly accVersion = qs<HTMLInputElement>("#acc-version");
   private readonly accAdvanced = qs<HTMLDetailsElement>("#acc-advanced");
+  private readonly customProfileBox = qs<HTMLDivElement>("#custom-profile-box");
+  private readonly customLen = qs<HTMLInputElement>("#custom-len");
+  private readonly flagU = qs<HTMLInputElement>("#flag-u");
+  private readonly flagL = qs<HTMLInputElement>("#flag-l");
+  private readonly flagD = qs<HTMLInputElement>("#flag-d");
+  private readonly flagS = qs<HTMLInputElement>("#flag-s");
 
   private readonly settingsDialog = qs<HTMLDialogElement>("#settings-dialog");
   private readonly backupStatus = qs<HTMLParagraphElement>("#backup-status");
@@ -222,6 +231,9 @@ class KassimApp {
     this.accountForm.addEventListener("submit", (ev) => {
       ev.preventDefault();
       this.saveAccountFromForm();
+    });
+    this.accProfile.addEventListener("change", () => {
+      this.customProfileBox.hidden = this.accProfile.value !== "__custom__";
     });
 
     // Barra inferior de copia
@@ -554,10 +566,11 @@ class KassimApp {
         vTag.textContent = `v${acc.version}`;
         nameLine.appendChild(vTag);
       }
-      if (acc.perfil !== "safe_16") {
+      const badge = formatProfileBadge(acc.perfil);
+      if (badge) {
         const pTag = document.createElement("span");
         pTag.className = "pill-tag";
-        pTag.textContent = acc.perfil.replace("safe_", "").replace("alnum_", "A");
+        pTag.textContent = badge;
         nameLine.appendChild(pTag);
       }
 
@@ -705,7 +718,30 @@ class KassimApp {
     this.accountModalTitle.textContent = acc ? "Editar cuenta" : "Nueva cuenta";
     this.accService.value = acc ? acc.nombre : "";
     this.accUser.value = acc ? acc.cuenta : "";
-    this.accProfile.value = acc ? acc.perfil : "safe_16";
+    const presetValues = new Set([
+      "safe_16",
+      "safe_32",
+      "safe_64",
+      "alnum_12",
+      "alnum_8",
+      "custom_4_d",
+      "custom_6_d",
+    ]);
+    const currentProfile: ProfileId = acc ? acc.perfil : "safe_16";
+    const resolved = resolveProfile(currentProfile);
+    if (presetValues.has(currentProfile)) {
+      this.accProfile.value = currentProfile;
+      this.customProfileBox.hidden = true;
+    } else {
+      this.accProfile.value = "__custom__";
+      this.customProfileBox.hidden = false;
+    }
+    this.customLen.value = String(resolved.length);
+    this.flagU.checked = resolved.flags.includes("u");
+    this.flagL.checked = resolved.flags.includes("l");
+    this.flagD.checked = resolved.flags.includes("d");
+    this.flagS.checked = resolved.flags.includes("s");
+
     this.accVersion.value = String(acc ? acc.version : 1);
     this.accAdvanced.open = Boolean(acc && (acc.perfil !== "safe_16" || acc.version > 1));
     this.accountDialog.showModal();
@@ -716,7 +752,23 @@ class KassimApp {
     const nombre = this.accService.value.trim().toLowerCase();
     if (!nombre) return;
     const cuenta = this.accUser.value.trim().toLowerCase();
-    const perfil = this.accProfile.value as ProfileId;
+    let perfil: ProfileId;
+    if (this.accProfile.value === "__custom__") {
+      try {
+        const len = Math.max(4, Math.min(64, parseInt(this.customLen.value, 10) || 16));
+        perfil = buildProfileId(len, {
+          upper: this.flagU.checked,
+          lower: this.flagL.checked,
+          digits: this.flagD.checked,
+          symbols: this.flagS.checked,
+        });
+      } catch (err) {
+        this.showToast(err instanceof Error ? err.message : "Perfil inválido.", true);
+        return;
+      }
+    } else {
+      perfil = this.accProfile.value as ProfileId;
+    }
     const version = Math.max(1, parseInt(this.accVersion.value, 10) || 1);
 
     if (this.editingAccountId) {

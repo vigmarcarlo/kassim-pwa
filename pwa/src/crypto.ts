@@ -6,7 +6,8 @@
  */
 
 export type RhythmBucket = "R" | "N" | "L" | "OFF";
-export type ProfileId = "safe_16" | "safe_32" | "safe_64" | "alnum_12" | "alnum_8";
+export type ClassicProfileId = "safe_16" | "safe_32" | "safe_64" | "alnum_12" | "alnum_8";
+export type ProfileId = ClassicProfileId | `custom_${number}_${string}`;
 export type KdfId = "v1-pbkdf2-600k" | "v1-pbkdf2-100k";
 
 export interface DeriveInput {
@@ -35,17 +36,83 @@ export interface LocalVerifier {
 const UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const LOWER = "abcdefghijkmnopqrstuvwxyz";
 const DIGITS = "23456789";
+const DIGITS_FULL = "0123456789";
 const SYMBOLS = "!@#$%^&*()-_=+[]{}";
-const SAFE_ALL = UPPER + LOWER + DIGITS + SYMBOLS;
-const ALNUM_ALL = UPPER + LOWER + DIGITS;
 
-export const PROFILES: Record<ProfileId, { length: number; useSymbols: boolean; label: string }> = {
-  safe_16: { length: 16, useSymbols: true, label: "Reforzada (16)" },
-  safe_32: { length: 32, useSymbols: true, label: "Avanzada (32)" },
-  safe_64: { length: 64, useSymbols: true, label: "Blindada (64)" },
-  alnum_12: { length: 12, useSymbols: false, label: "Alfanumérica (12)" },
-  alnum_8: { length: 8, useSymbols: false, label: "Legacy (8)" },
+export const PROFILES: Record<ClassicProfileId, { length: number; flags: string; label: string }> = {
+  safe_16: { length: 16, flags: "ulds", label: "Reforzada (16)" },
+  safe_32: { length: 32, flags: "ulds", label: "Avanzada (32)" },
+  safe_64: { length: 64, flags: "ulds", label: "Blindada (64)" },
+  alnum_12: { length: 12, flags: "uld", label: "Alfanumérica (12)" },
+  alnum_8: { length: 8, flags: "uld", label: "Legacy (8)" },
 };
+
+const CUSTOM_PROFILE_RE = /^custom_(\d+)_(u?l?d?s?)$/;
+
+export function resolveProfile(profile: string): { length: number; flags: string } {
+  if (profile in PROFILES) {
+    const p = PROFILES[profile as ClassicProfileId];
+    return { length: p.length, flags: p.flags };
+  }
+  const m = CUSTOM_PROFILE_RE.exec(profile);
+  if (!m) {
+    throw new Error(`Perfil inválido: ${profile}`);
+  }
+  const length = Number(m[1]);
+  const flags = m[2];
+  if (!flags) {
+    throw new Error("El perfil personalizado requiere al menos un conjunto (A-Z, a-z, 0-9 o símbolos).");
+  }
+  if (!Number.isInteger(length) || length < 4 || length > 64) {
+    throw new Error("La longitud debe estar entre 4 y 64 caracteres.");
+  }
+  if (length < flags.length) {
+    throw new Error("La longitud no puede ser menor que los conjuntos seleccionados.");
+  }
+  return { length, flags };
+}
+
+export function isValidProfileId(profile: unknown): profile is ProfileId {
+  if (typeof profile !== "string") return false;
+  try {
+    resolveProfile(profile);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function buildProfileId(
+  length: number,
+  opts: { upper: boolean; lower: boolean; digits: boolean; symbols: boolean }
+): ProfileId {
+  const flags =
+    (opts.upper ? "u" : "") +
+    (opts.lower ? "l" : "") +
+    (opts.digits ? "d" : "") +
+    (opts.symbols ? "s" : "");
+  if (!flags) {
+    throw new Error("Selecciona al menos un conjunto de caracteres.");
+  }
+  if (length === 16 && flags === "ulds") return "safe_16";
+  if (length === 32 && flags === "ulds") return "safe_32";
+  if (length === 64 && flags === "ulds") return "safe_64";
+  if (length === 12 && flags === "uld") return "alnum_12";
+  if (length === 8 && flags === "uld") return "alnum_8";
+  const id = `custom_${length}_${flags}` as ProfileId;
+  resolveProfile(id);
+  return id;
+}
+
+export function formatProfileBadge(profile: ProfileId): string | null {
+  if (profile === "safe_16") return null;
+  if (profile === "custom_4_d") return "PIN4";
+  if (profile === "custom_6_d") return "PIN6";
+  if (profile.startsWith("safe_")) return profile.slice(5);
+  if (profile.startsWith("alnum_")) return `A${profile.slice(6)}`;
+  const { length, flags } = resolveProfile(profile);
+  return flags === "d" ? `PIN${length}` : `${length}·${flags}`;
+}
 
 export const KDF_ITERATIONS: Record<KdfId, number> = {
   "v1-pbkdf2-600k": 600_000,
@@ -194,9 +261,8 @@ export async function deriveCredential(input: DeriveInput): Promise<DeriveResult
 
   const profile: ProfileId = input.profile ?? "safe_16";
   const kdf: KdfId = input.kdf ?? "v1-pbkdf2-600k";
-  const profileSpec = PROFILES[profile];
+  const { length, flags } = resolveProfile(profile);
   const iterations = KDF_ITERATIONS[kdf];
-  if (!profileSpec) throw new Error(`Perfil inválido: ${profile}`);
   if (!iterations) throw new Error(`KDF inválido: ${kdf}`);
 
   const nodePath = buildCanonicalNodePath(nodes);
@@ -229,22 +295,25 @@ export async function deriveCredential(input: DeriveInput): Promise<DeriveResult
   );
   const stream = new HmacByteStream(hmacKey);
 
-  const chars: string[] = [
-    UPPER[await stream.sampleUniform(UPPER.length)],
-    LOWER[await stream.sampleUniform(LOWER.length)],
-    DIGITS[await stream.sampleUniform(DIGITS.length)],
-  ];
-  let alphabet = ALNUM_ALL;
-  if (profileSpec.useSymbols) {
-    chars.push(SYMBOLS[await stream.sampleUniform(SYMBOLS.length)]);
-    alphabet = SAFE_ALL;
-  }
+  const digitsSet = flags === "d" ? DIGITS_FULL : DIGITS;
+  const poolMap: Record<string, string> = {
+    u: UPPER,
+    l: LOWER,
+    d: digitsSet,
+    s: SYMBOLS,
+  };
+  const activeSets = Array.from(flags).map((f) => poolMap[f]);
+  const alphabet = activeSets.join("");
 
-  while (chars.length < profileSpec.length) {
+  const chars: string[] = [];
+  for (const set of activeSets) {
+    chars.push(set[await stream.sampleUniform(set.length)]);
+  }
+  while (chars.length < length) {
     chars.push(alphabet[await stream.sampleUniform(alphabet.length)]);
   }
 
-  for (let i = profileSpec.length - 1; i > 0; i--) {
+  for (let i = length - 1; i > 0; i--) {
     const j = await stream.sampleUniform(i + 1);
     const tmp = chars[i];
     chars[i] = chars[j];

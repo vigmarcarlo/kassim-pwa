@@ -140,6 +140,52 @@
         "fingerprint": "82AE",
         "password": "EFctF9dc"
       }
+    },
+    {
+      "name": "pin_4_digits_card",
+      "input": {
+        "pattern": [
+          1,
+          5,
+          9,
+          6
+        ],
+        "rhythm": "N",
+        "service": "tarjeta-debito",
+        "account": "",
+        "version": 1,
+        "profile": "custom_4_d",
+        "kdf": "v1-pbkdf2-100k"
+      },
+      "expected": {
+        "node_path": "1:1|5:4|9:9|6:6",
+        "dk_hex": "09e33be3a337be456bae8207078532835e5257bf4786e3a93011c14afa30dff1",
+        "fingerprint": "A850",
+        "password": "1783"
+      }
+    },
+    {
+      "name": "custom_10_lower_digits",
+      "input": {
+        "pattern": [
+          4,
+          5,
+          6,
+          9
+        ],
+        "rhythm": "R",
+        "service": "wifi-router",
+        "account": "casa",
+        "version": 1,
+        "profile": "custom_10_ld",
+        "kdf": "v1-pbkdf2-100k"
+      },
+      "expected": {
+        "node_path": "4:5|5:10|6:15|9:18",
+        "dk_hex": "6d35812bc69df00de6022543be38724e823a45fe68f6e8fdffdbacc2d97e0489",
+        "fingerprint": "95F3",
+        "password": "6rftkfo9pw"
+      }
     }
   ]
 }

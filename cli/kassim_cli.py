@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import hmac
 import json
+import re
 import struct
 import sys
 from pathlib import Path
@@ -20,17 +21,37 @@ from typing import Dict, List, Sequence, Tuple
 UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ"
 LOWER = "abcdefghijkmnopqrstuvwxyz"
 DIGITS = "23456789"
+DIGITS_FULL = "0123456789"
 SYMBOLS = "!@#$%^&*()-_=+[]{}"
-SAFE_ALL = UPPER + LOWER + DIGITS + SYMBOLS
-ALNUM_ALL = UPPER + LOWER + DIGITS
 
-PROFILES: Dict[str, Tuple[int, bool]] = {
-    "safe_16": (16, True),
-    "safe_32": (32, True),
-    "safe_64": (64, True),
-    "alnum_12": (12, False),
-    "alnum_8": (8, False),
+PROFILES: Dict[str, Tuple[int, str]] = {
+    "safe_16": (16, "ulds"),
+    "safe_32": (32, "ulds"),
+    "safe_64": (64, "ulds"),
+    "alnum_12": (12, "uld"),
+    "alnum_8": (8, "uld"),
 }
+
+CUSTOM_PROFILE_RE = re.compile(r"^custom_(\d+)_(u?l?d?s?)$")
+
+
+def resolve_profile(profile: str) -> Tuple[int, str]:
+    if profile in PROFILES:
+        return PROFILES[profile]
+    m = CUSTOM_PROFILE_RE.match(profile)
+    if not m:
+        raise ValueError(
+            f"Perfil inválido: {profile}. Use {list(PROFILES.keys())} o 'custom_<len>_<ulds>'."
+        )
+    length = int(m.group(1))
+    flags = m.group(2)
+    if not flags:
+        raise ValueError("El perfil personalizado debe incluir al menos un conjunto (u, l, d, s).")
+    if length < 4 or length > 64:
+        raise ValueError("La longitud debe estar entre 4 y 64 caracteres.")
+    if length < len(flags):
+        raise ValueError("La longitud no puede ser menor que los conjuntos seleccionados.")
+    return length, flags
 
 KDF_ITERATIONS: Dict[str, int] = {
     "v1-pbkdf2-600k": 600_000,
@@ -109,8 +130,7 @@ def derive_credential(
     if version < 1:
         raise ValueError("La versión debe ser un entero >= 1.")
 
-    if profile not in PROFILES:
-        raise ValueError(f"Perfil inválido: {profile}. Use uno de {list(PROFILES.keys())}.")
+    length, flags = resolve_profile(profile)
     if kdf not in KDF_ITERATIONS:
         raise ValueError(f"KDF inválido: {kdf}. Use uno de {list(KDF_ITERATIONS.keys())}.")
 
@@ -123,20 +143,13 @@ def derive_credential(
     fp_hash = hashlib.sha256(b"kassim:v1:fp:" + dk).digest()
     fingerprint = fp_hash[:2].hex().upper()
 
-    length, use_symbols = PROFILES[profile]
     stream = _ByteStream(dk)
+    digits_set = DIGITS_FULL if flags == "d" else DIGITS
+    pool_map = {"u": UPPER, "l": LOWER, "d": digits_set, "s": SYMBOLS}
+    active_sets = [pool_map[f] for f in flags]
+    alphabet = "".join(active_sets)
 
-    chars: List[str] = [
-        UPPER[stream.sample_uniform(len(UPPER))],
-        LOWER[stream.sample_uniform(len(LOWER))],
-        DIGITS[stream.sample_uniform(len(DIGITS))],
-    ]
-    if use_symbols:
-        chars.append(SYMBOLS[stream.sample_uniform(len(SYMBOLS))])
-        alphabet = SAFE_ALL
-    else:
-        alphabet = ALNUM_ALL
-
+    chars: List[str] = [s[stream.sample_uniform(len(s))] for s in active_sets]
     while len(chars) < length:
         chars.append(alphabet[stream.sample_uniform(len(alphabet))])
 
@@ -189,7 +202,11 @@ def main() -> int:
     parser.add_argument("--service", help="Nombre del servicio (ej. github)")
     parser.add_argument("--account", default="", help="Usuario o email (opcional)")
     parser.add_argument("--version", type=int, default=1, help="Versión de rotación (>=1)")
-    parser.add_argument("--profile", default="safe_16", choices=list(PROFILES.keys()))
+    parser.add_argument(
+        "--profile",
+        default="safe_16",
+        help="Perfil clásico (safe_16, safe_32, safe_64, alnum_12, alnum_8) o custom_<len>_<ulds> (ej. custom_4_d)",
+    )
     parser.add_argument("--kdf", default="v1-pbkdf2-600k", choices=list(KDF_ITERATIONS.keys()))
     parser.add_argument("--verify", metavar="JSON_PATH", help="Verifica un archivo test_vectors.json")
     args = parser.parse_args()
